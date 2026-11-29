@@ -883,7 +883,10 @@
           if (typeof options.onProgress === "function") {
             options.onProgress({ depth, nodes: stats.nodes, elapsedMs: Math.round(now() - started), score: completed ? completed.score : 0 });
           }
-          if (now() >= deadline || stats.nodes >= maxNodes) break;
+          // The minimum-depth experiment may overrun the soft time budget while
+          // completing its requested iteration. Respect the deadline only after
+          // that iteration; the hard node ceiling is always enforced.
+          if ((depth >= minimumDepth && now() >= deadline) || stats.nodes >= maxNodes) break;
           await new Promise(done => setTimeout(done, 0));
         }
         const result = completed || { bestAction: fallback, score: evaluateMemo(root, root.turn, memo), depth: 0 };
