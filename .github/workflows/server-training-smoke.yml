@@ -19,7 +19,7 @@ on:
         default: "1"
         type: string
       search_profile:
-        description: "Search profile: standard or deep (depth 8, 5.2s / move)"
+        description: "Search profile: standard or deep (candidate aims for depth 4; 1.8s soft budget / 5,000-node hard cap)"
         required: true
         default: "deep"
         type: choice
