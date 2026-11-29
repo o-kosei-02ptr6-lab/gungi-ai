@@ -150,7 +150,18 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
         pair, seed, candidateSide, winner: result.winner || null, draw: !!result.draw,
         score: result.winner === candidateSide ? 1 : result.winner ? 0 : 0.5,
         plies: result.plies, nodes: result.nodes, startKey: result.startKey,
-        diagnostics: summarizeGameDiagnostics(result)
+        diagnostics: summarizeGameDiagnostics(result),
+        // Preserve enough ground-truth data to replay and diagnose side-specific
+        // failures (especially early checkmates) instead of relying on aggregates.
+        startState: result.startState || null,
+        finalState: result.finalState || null,
+        history: Array.isArray(result.history) ? result.history : [],
+        searchTrace: (result.searchTelemetry || []).map(item => ({
+          ply: item.ply, side: item.side, inCheck: !!item.inCheck,
+          completedDepth: item.completedDepth, stopReason: item.stopReason,
+          score: item.score, selectedMove: item.selectedMove,
+          rootCandidates: (item.rootCandidates || []).slice(0, 5)
+        }))
       });
     }
   }
