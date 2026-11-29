@@ -122,6 +122,30 @@ assert.ok(engine.movePiece(escapeState,8,4,8,3,"capture").ok,
   "a Marshal escape that leaves the checking ray must be accepted");
 assert.equal(engine.isInCheck(escapeState,"先手"),false);
 
+// A tsuke onto an enemy stack can give check and must be included in
+// quiescence's quiet-check scan (captures are searched through a separate path).
+const quietTsukeCheck=engine.createGameState();
+quietTsukeCheck.phase="move";
+putFixturePiece(quietTsukeCheck,8,4,"帥","先手","quiet-tsuke-own-marshal");
+putFixturePiece(quietTsukeCheck,0,4,"帥","後手","quiet-tsuke-enemy-marshal");
+putFixturePiece(quietTsukeCheck,1,4,"兵","後手","quiet-tsuke-enemy-base");
+putFixturePiece(quietTsukeCheck,2,4,"大将","先手","quiet-tsuke-attacker");
+quietTsukeCheck.turn="先手";
+const quietTsukeMove={type:"move",pieceId:"quiet-tsuke-attacker",
+  from:{row:2,col:4},to:{row:1,col:4},landingMode:"tsuke"};
+const quietTsukeLegal=engine.generateLegalMoves(quietTsukeCheck,"先手").some(move=>
+  move.piece.id==="quiet-tsuke-attacker"&&move.to.row===1&&move.to.col===4);
+assert.equal(quietTsukeLegal,true,"fixture must allow the attacking 大将 to stack onto the enemy pawn");
+const quietTsukeChild=search.cloneState(quietTsukeCheck);
+assert.ok(engine.movePiece(quietTsukeChild,2,4,1,4,"tsuke").ok,
+  "the enemy-stack tsuke should be executable");
+assert.equal(engine.isInCheck(quietTsukeChild,"後手"),true,
+  "the tsuke should create a check against the opposing Marshal");
+const checkingTsukes=search.getCheckingActions(quietTsukeCheck,{inspectionLimit:4096});
+assert.ok(checkingTsukes.some(action=>action.type==="move"&&action.landingMode==="tsuke"&&
+  action.from.row===2&&action.from.col===4&&action.to.row===1&&action.to.col===4),
+  "quiet-check generation must retain a checking tsuke onto an enemy-occupied square");
+
 // Capturing the checking piece is a valid evasion.
 const captureCheck=engine.createGameState();
 captureCheck.phase="move";
