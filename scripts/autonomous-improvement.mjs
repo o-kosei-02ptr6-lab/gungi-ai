@@ -116,10 +116,19 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
       losses: subset.filter(x=>x.score===0).length, draws: subset.filter(x=>x.score===0.5).length,
       scoreRate: subset.length ? Number((subset.reduce((sum,x)=>sum+x.score,0)/subset.length).toFixed(3)) : 0 }];
   }));
+  const matchedStartPositions = Array.from({ length: pairs }, (_, pair) => {
+    const pairResults = results.filter(item => item.pair === pair);
+    return pairResults.length === 2 &&
+      pairResults.every(item => typeof item.startKey === "string" && item.startKey.length > 0) &&
+      pairResults[0].startKey === pairResults[1].startKey;
+  }).every(Boolean);
+  if (!matchedStartPositions) {
+    throw new Error("Paired validation did not produce identical, non-empty start-position keys for every pair.");
+  }
   return {
     games: results.length, pairs, results, bySide,
     scoreRate: Number((results.reduce((sum,x)=>sum+x.score,0)/results.length).toFixed(3)),
-    matchedStartPositions: results.every((item,index)=>index%2===0 || item.startKey===results[index-1].startKey)
+    matchedStartPositions
   };
 }
 
@@ -184,7 +193,7 @@ const latest = log[log.length - 1];
 const finalReport = readReport();
 const pairedValidation = await runPairedValidation(
   latest?.metrics?.weights || finalReport.weights || {},
-  finalReport.policyWeightsBySide || { "先手": {}, "後手": {} }, 2
+  finalReport.policyWeightsBySide || { "先手": {}, "後手": {} }, 8
 );
 fs.writeFileSync(path.join(outDir, "paired-validation.json"), JSON.stringify(pairedValidation, null, 2));
 fs.writeFileSync(path.join(outDir, "final-summary.json"), JSON.stringify({
