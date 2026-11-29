@@ -582,7 +582,7 @@
         }
         let activeIteration = 0;
         const checkStop = () => {
-          // Experimental minimum-depth mode: do not stop on the normal time/node budget
+          // Experimental minimum-depth mode: do not stop on the soft time budget
           // before the requested iteration completes. The hard node ceiling remains active.
           if (stats.nodes >= maxNodes) { stats.stopReason = "node-limit"; throw new SearchAbort(); }
           if (activeIteration >= minimumDepth && now() >= deadline) { stats.stopReason = "time-limit"; throw new SearchAbort(); }
