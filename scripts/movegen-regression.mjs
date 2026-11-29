@@ -202,6 +202,14 @@ for (let seed = 1; seed <= 250; seed++) {
   }
   for (const side of ["先手", "後手"]) {
     const moves = E.generateLegalMoves(state, side);
+    const expectedCaptureKeys = moves.filter(move => {
+      const target = E.getStack(state, move.to.row, move.to.col);
+      return target.length > 0 && target[target.length - 1].side !== side;
+    }).map(move => [move.from.row, move.from.col, move.to.row, move.to.col].join(",")).sort();
+    const actualCaptureKeys = E.generateLegalCaptures(state, side)
+      .map(move => [move.from.row, move.from.col, move.to.row, move.to.col].join(",")).sort();
+    assert.equal(JSON.stringify(actualCaptureKeys), JSON.stringify(expectedCaptureKeys),
+      "specialized legal capture generation must exactly match filtering the complete legal move list");
     const keys = new Set();
     for (const move of moves) {
       assert.equal(move.piece.side, side, "only the requested side's top pieces may move");
@@ -231,6 +239,7 @@ console.log(JSON.stringify({
     "ray blockers preserve the previous stopping behavior",
     "movement targets contain no duplicate squares",
     "single-pass frontmost-row scan matches the former min/max implementation",
-    "legal moves use only top pieces and contain no duplicate destinations"
+    "legal moves use only top pieces and contain no duplicate destinations",
+    "specialized legal capture generation exactly matches full legal move filtering"
   ]
 }, null, 2));
