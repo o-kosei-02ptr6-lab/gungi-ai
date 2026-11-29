@@ -269,11 +269,14 @@
       } else {
         const top = target[target.length - 1];
         if (top.side !== side) {
-          // Quiet-check scans never inspect enemy-occupied destinations: both
-          // capture and tsuke onto an enemy top are tactical, not quiet actions.
+          // Captures are generated separately for quiescence, but tsuke onto an
+          // enemy stack can itself give check. Keep that action in quiet-check
+          // inspection so the horizon search cannot miss a mating tsuke.
           if (!quietOnly) {
             actions.push({ type: "move", from: move.from, to: move.to, landingMode: "capture", pieceId: move.piece.id });
-            if (target.length < 3) actions.push({ type: "move", from: move.from, to: move.to, landingMode: "tsuke", pieceId: move.piece.id });
+          }
+          if (target.length < 3) {
+            actions.push({ type: "move", from: move.from, to: move.to, landingMode: "tsuke", pieceId: move.piece.id });
           }
         } else if (target.length < 3) {
           actions.push({ type: "move", from: move.from, to: move.to, landingMode: "tsuke", pieceId: move.piece.id });
@@ -1051,6 +1054,11 @@
     generateSetupActions,
     generateActions: (state, options = {}) => generateActions(state, state.turn, getMaxDeployCandidates(options)),
     getSearchActions: (state, options = {}) => getSearchActions(state, state.turn, getMaxDeployCandidates(options)),
+    // Expose bounded quiet-check generation so tactical extensions can be regression-tested.
+    getCheckingActions: (state, options = {}) => generateCheckingActions(
+      state, state.turn, getMaxDeployCandidates(options), null, 0, null, null,
+      Math.max(1, Math.min(4096, Number(options.inspectionLimit) || 48))
+    ).checks,
     // Exposed for deterministic regression tests of history-sensitive TT keys.
     getSearchContextKey: searchContextKey,
     getAntiLoopPenalty: antiLoopPenalty,
