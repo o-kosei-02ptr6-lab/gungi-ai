@@ -70,8 +70,8 @@ function summarizeGameDiagnostics(result) {
       meanNodes: Math.round(mean(rows.map(item => item.nodes || 0))),
       meanElapsedMs: Math.round(mean(rows.map(item => item.elapsedMs || 0))),
       checkSearches: rows.filter(item => item.inCheck).length,
-      timeoutStops: counts("time"),
-      nodeLimitStops: counts("nodes"),
+      timeoutStops: counts("time-limit"),
+      nodeLimitStops: counts("node-limit"),
       stopReasons: Object.fromEntries([...new Set(rows.map(item => item.stopReason || "unknown"))]
         .map(reason => [reason, rows.filter(item => (item.stopReason || "unknown") === reason).length]))
     }];
