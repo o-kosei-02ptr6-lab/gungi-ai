@@ -284,10 +284,38 @@ for (let index = 0; index < gamesRequested; index++) {
   console.log(JSON.stringify({ event: "game-complete", ...gameSummary, totalGames: checkpoint.games }));
 }
 
+const sideResults = Object.fromEntries(["先手", "後手"].map(side => {
+  const games = runResults.filter(game => game.winner === side || game.winner === (side === "先手" ? "後手" : "先手") || game.draw);
+  const wins = games.filter(game => game.winner === side).length;
+  const draws = games.filter(game => game.draw).length;
+  return [side, {
+    games: games.length,
+    wins,
+    losses: games.length - wins - draws,
+    draws,
+    scoreRate: games.length ? Number(((wins + draws * 0.5) / games.length).toFixed(4)) : 0,
+    meanPlies: games.length ? Number((games.reduce((sum, game) => sum + (Number(game.plies) || 0), 0) / games.length).toFixed(2)) : 0,
+    captures: games.reduce((sum, game) => sum + (Number(game.captures) || 0), 0),
+    deployments: games.reduce((sum, game) => sum + (Number(game.deployments) || 0), 0)
+  }];
+}));
+const candidateSideResults = Object.fromEntries(["先手", "後手"].map(side => {
+  const games = runResults.filter(game => game.candidateSide === side);
+  const wins = games.filter(game => game.winner === side).length;
+  const draws = games.filter(game => game.draw).length;
+  return [side, {
+    games: games.length,
+    candidateWins: wins,
+    championWins: games.length - wins - draws,
+    draws,
+    candidateScoreRate: games.length ? Number(((wins + draws * 0.5) / games.length).toFixed(4)) : 0
+  }];
+}));
+
 const summary = {
   success: true, mode: "multi-game-server-self-play-training",
   runStartedAt, completedAt: new Date().toISOString(),
-  resumed: !!previous, gamesThisRun: runResults.length, totalGames: checkpoint.games,
+  resumed: !!previous, gamesThisRun: runResults.length, totalGames: checkpoint.games,\n  sideResults, candidateSideResults,
   maxPlies, searchProfile, searchOptions, results: runResults, uniqueStartPositions: new Set(runResults.map(x => x.startKey)).size,
   uniqueFinalPositions: new Set(runResults.map(x => JSON.stringify(x.finalState.board))).size,
   progress: {
