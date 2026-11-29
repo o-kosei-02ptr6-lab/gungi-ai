@@ -459,6 +459,25 @@
     return moves;
   }
 
+  // Quiescence needs only legal moves that land on an enemy top piece.
+  // Filter destinations before the more expensive path/blocker validation so
+  // quiet destinations do not consume the tactical-search move-generation budget.
+  function generateLegalCaptures(state, side) {
+    const moves = [];
+    for (let row = 0; row < SIZE; row += 1) for (let col = 0; col < SIZE; col += 1) {
+      const stack = state.board[row][col];
+      if (!stack.length || stack[stack.length - 1].side !== side) continue;
+      for (const target of getMovementTargets(state, row, col)) {
+        const destination = state.board[target.row][target.col];
+        if (!destination.length || destination[destination.length - 1].side === side) continue;
+        if (canMoveTo(state, row, col, target.row, target.col, target)) {
+          moves.push({ from:{row,col}, to:{row:target.row,col:target.col}, piece:stack[stack.length-1] });
+        }
+      }
+    }
+    return moves;
+  }
+
   function finishSetup(state, side) {
     if (state.phase !== "setup") return { ok: false, reason: "初期配置はすでに終了しています。" };
     if (side !== state.setupTurn) return { ok: false, reason: "現在は" + state.setupTurn + "の配置番です。" };
@@ -479,6 +498,6 @@
   window.GungiEngine = Object.freeze({
     SIZE, PIECE_COUNTS, createEmptyBoard, createPiece, createInventory, createGameState,
     isInside, getStack, getTopPiece, isMovablePiece, canPlacePiece, placePiece, finishSetup, getFrontmostFriendlyRow, canDeployPiece, deployPiece, resolveLandingStack,
-    MOVE_RULES, getMovementTargets, canMoveTo, movePiece, getMarshalPosition, isInCheck, findLegalCheckEvasion, hasLegalCheckEvasion, finishIfCheckmate, generateLegalMoves
+    MOVE_RULES, getMovementTargets, canMoveTo, movePiece, getMarshalPosition, isInCheck, findLegalCheckEvasion, hasLegalCheckEvasion, finishIfCheckmate, generateLegalMoves, generateLegalCaptures
   });
 })();
