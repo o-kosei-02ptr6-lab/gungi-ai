@@ -128,7 +128,7 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
   self.importScripts = context.importScripts;
   vm.runInContext(fs.readFileSync(path.join(root, files["training-worker-20261107a.js"]), "utf8"), context);
   const baseline = Object.fromEntries(["material","hand","position","activity","mobility","threats","exposure","kingSafety","mateNet"].map(key => [key, 1]));
-  const searchOptions = { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 12, maxTTEntries: 60000 };
+  const searchOptions = { maxDepth: 4, timeMs: 1200, maxNodes: 3000, maxDeployCandidates: 6, maxTTEntries: 20000 };
   const play = (id, candidateSide, seed) => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Paired validation timed out.")), 30 * 60 * 1000);
     self.postMessage = message => {
@@ -211,21 +211,33 @@ regression();
 let previousWeights = null;
 for (let cycle = 1; cycle <= cycles; cycle++) {
   console.log(JSON.stringify({ event: "cycle-start", cycle, cycles, games }));
-  run("node", ["scripts/server-training.mjs"], {
-    // The trainer emits one JSON line per move; discard stdout here to avoid
-    // execFileSync's small default maxBuffer being exhausted on long runs.
-    // Keep stderr captured so genuine failures remain visible in the job log.
-    stdio: ["ignore", "ignore", "pipe"],
-    maxBuffer: 10 * 1024 * 1024,
-    env: {
-      ...process.env,
-      GAME_COUNT: String(games),
-      MAX_PLIES: String(maxPlies),
-      CHECKPOINT_EVERY: "1",
-      SEARCH_PROFILE: "deep",
-      TRAINING_STATE_DIR: ".training-state"
-    }
-  });
+  try {
+    run("node", ["scripts/server-training.mjs"], {
+      // Discard per-move stdout to avoid buffer exhaustion; retain stderr for diagnosis.
+      stdio: ["ignore", "ignore", "pipe"],
+      maxBuffer: 10 * 1024 * 1024,
+      env: {
+        ...process.env,
+        GAME_COUNT: String(games),
+        MAX_PLIES: String(maxPlies),
+        CHECKPOINT_EVERY: "1",
+        SEARCH_PROFILE: process.env.AUTO_SEARCH_PROFILE === "deep" ? "deep" : "standard",
+        TRAINING_STATE_DIR: ".training-state"
+      }
+    });
+  } catch (error) {
+    const failed = {
+      cycle,
+      status: "incomplete",
+      failedAt: new Date().toISOString(),
+      error: String(error?.stderr || error?.message || error).slice(-12000),
+      checkpointPolicy: "Only fully completed games are retained; incomplete games are excluded."
+    };
+    log.push(failed);
+    writeLog();
+    console.log(JSON.stringify({ event: "cycle-incomplete", ...failed }));
+    break;
+  }
   const report = readReport();
   const metrics = summarize(report);
   const initialWeights = previousWeights || report.results?.[0]?.weightsBefore || {};
@@ -257,6 +269,21 @@ for (let cycle = 1; cycle <= cycles; cycle++) {
   }
 }
 const latest = log[log.length - 1];
+if (!latest || latest.status !== "completed") {
+  const summary = {
+    success: false,
+    incomplete: true,
+    mode: "no-paid-model-api",
+    cyclesCompleted: log.filter(item => item.status === "completed").length,
+    cyclesAttempted: log.length,
+    cycleLog: log,
+    promotionDecision: "not evaluated; incomplete cycles are never used to promote a candidate",
+    note: "A partial diagnostic artifact is emitted; only fully completed games are retained in the checkpoint."
+  };
+  fs.writeFileSync(path.join(outDir, "final-summary.json"), JSON.stringify(summary, null, 2));
+  writeLog();
+  console.log(JSON.stringify({ event: "free-autonomous-training-incomplete", ...summary }, null, 2));
+} else {
 const finalReport = readReport();
 const pairedValidation = await runPairedValidation(
   latest?.metrics?.weights || finalReport.weights || {},
@@ -278,3 +305,4 @@ console.log(JSON.stringify({
   cyclesCompleted: log.length,
   latestMetrics: latest?.metrics || null
 }, null, 2));
+}
