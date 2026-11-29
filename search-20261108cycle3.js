@@ -508,7 +508,14 @@
     const inspected = topOrderedActions(state, actions, Math.max(1, inspectionLimit), ply, killers, historyScores);
     for (const action of inspected) {
       const child = applyAction(state, action);
-      if (!child || child.phase === "finished") continue;
+      if (!child) continue;
+      // The rules engine ends the game immediately when a move checkmates.
+      // Keep that terminal move: otherwise quiescence silently drops the
+      // strongest quiet-check continuation, including a mating tsuke.
+      if (child.phase === "finished") {
+        if (child.winner === side) checks.push(action);
+        continue;
+      }
       // Most quiet candidates do not give check. Test the opponent first and
       // only pay for the moving side's king-safety scan when a check was found.
       // This preserves the exact legality filter while avoiding a second full
