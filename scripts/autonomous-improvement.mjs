@@ -22,6 +22,7 @@ function run(command, args, options = {}) {
 function regression() {
   run("node", ["scripts/search-context-regression.mjs"]);
   run("node", ["scripts/movegen-regression.mjs"]);
+  run("node", ["scripts/deploy-rules-regression.mjs"]);
 }
 function readReport() {
   return JSON.parse(fs.readFileSync(path.join(root, "artifacts", "server-training-report.json"), "utf8"));
