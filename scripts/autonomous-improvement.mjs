@@ -128,7 +128,7 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
   self.importScripts = context.importScripts;
   vm.runInContext(fs.readFileSync(path.join(root, files["training-worker-20261107a.js"]), "utf8"), context);
   const baseline = Object.fromEntries(["material","hand","position","activity","mobility","threats","exposure","kingSafety","mateNet"].map(key => [key, 1]));
-  const searchOptions = { maxDepth: 4, timeMs: 1200, maxNodes: 3000, maxDeployCandidates: 6, maxTTEntries: 20000 };
+  const searchOptions = { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 12, maxTTEntries: 60000 };
   const play = (id, candidateSide, seed) => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Paired validation timed out.")), 30 * 60 * 1000);
     self.postMessage = message => {
@@ -221,7 +221,7 @@ for (let cycle = 1; cycle <= cycles; cycle++) {
         GAME_COUNT: String(games),
         MAX_PLIES: String(maxPlies),
         CHECKPOINT_EVERY: "1",
-        SEARCH_PROFILE: process.env.AUTO_SEARCH_PROFILE === "deep" ? "deep" : "standard",
+        SEARCH_PROFILE: process.env.AUTO_SEARCH_PROFILE === "five-second" ? "five-second" : process.env.AUTO_SEARCH_PROFILE === "deep" ? "deep" : "standard",
         TRAINING_STATE_DIR: ".training-state"
       }
     });
