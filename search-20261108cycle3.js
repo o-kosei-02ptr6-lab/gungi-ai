@@ -473,7 +473,10 @@
   // 「取り合いの途中」で評価を止める水平線効果を軽減する。
   function generateCaptureActions(state, side, memo = null) {
     const actions = [];
-    for (const move of legalMovesMemo(state, side, memo)) {
+    const legalCaptures = E.generateLegalCaptures
+      ? E.generateLegalCaptures(state, side)
+      : legalMovesMemo(state, side, memo);
+    for (const move of legalCaptures) {
       const target = state.board[move.to.row][move.to.col];
       if (!target.length || target[target.length - 1].side === side) continue;
       actions.push({
