@@ -160,13 +160,15 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
       losses: subset.filter(x=>x.score===0).length, draws: subset.filter(x=>x.score===0.5).length,
       scoreRate: subset.length ? Number((subset.reduce((sum,x)=>sum+x.score,0)/subset.length).toFixed(3)) : 0 }];
   }));
+  // Every paired game contains both actual sides. Count draws once per side,
+  // not by adding each draw to a filtered subset that inflates the denominator.
   const actualSideResults = Object.fromEntries(["先手", "後手"].map(side => {
-    const subset = results.filter(item => item.winner === side || item.draw);
-    const wins = subset.filter(item => item.winner === side).length;
-    const draws = subset.filter(item => item.draw).length;
+    const wins = results.filter(item => item.winner === side).length;
+    const draws = results.filter(item => item.draw).length;
+    const games = results.length;
     return [side, {
-      games: subset.length, wins, losses: subset.length - wins - draws, draws,
-      scoreRate: subset.length ? Number(((wins + draws * 0.5) / subset.length).toFixed(3)) : 0
+      games, wins, losses: games - wins - draws, draws,
+      scoreRate: games ? Number(((wins + draws * 0.5) / games).toFixed(3)) : 0
     }];
   }));
   const matchedStartPositions = Array.from({ length: pairs }, (_, pair) => {
