@@ -533,6 +533,7 @@
           throw new TypeError("移動モードの有効な局面を指定してください。");
         }
         const maxDepth = Math.max(1, Math.min(8, Number(options.maxDepth) || 4));
+        const minimumDepth = Math.max(1, Math.min(maxDepth, Number(options.minimumDepth) || 1));
         const timeMs = Math.max(100, Math.min(15000, Number(options.timeMs) || 2200));
         const maxNodes = Math.max(1000, Math.min(1000000, Number(options.maxNodes) || 90000));
         const maxDeployCandidates = getMaxDeployCandidates(options);
@@ -579,9 +580,12 @@
           }
           historyScores.set(key, Math.min(200000, (historyScores.get(key) || 0) + depth * depth * 32));
         }
+        let activeIteration = 0;
         const checkStop = () => {
+          // Experimental minimum-depth mode: do not stop on the normal time/node budget
+          // before the requested iteration completes. The hard node ceiling remains active.
           if (stats.nodes >= maxNodes) { stats.stopReason = "node-limit"; throw new SearchAbort(); }
-          if (now() >= deadline) { stats.stopReason = "time-limit"; throw new SearchAbort(); }
+          if (activeIteration >= minimumDepth && now() >= deadline) { stats.stopReason = "time-limit"; throw new SearchAbort(); }
         };
 
         function store(key, entry) {
@@ -856,6 +860,7 @@
           return scored.slice(0, 5);
         }
         for (let depth = 1; depth <= maxDepth; depth += 1) {
+          activeIteration = depth;
           try {
             checkStop();
             // Aspiration window reduces root-node work after the first completed iteration.
