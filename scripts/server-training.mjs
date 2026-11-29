@@ -312,7 +312,8 @@ const candidateSideResults = Object.fromEntries(["先手", "後手"].map(side =>
 const summary = {
   success: true, mode: "multi-game-server-self-play-training",
   runStartedAt, completedAt: new Date().toISOString(),
-  resumed: !!previous, gamesThisRun: runResults.length, totalGames: checkpoint.games,\n  sideResults, candidateSideResults,
+  resumed: !!previous, gamesThisRun: runResults.length, totalGames: checkpoint.games,
+  sideResults, candidateSideResults,
   maxPlies, searchProfile, searchOptions, results: runResults, uniqueStartPositions: new Set(runResults.map(x => x.startKey)).size,
   uniqueFinalPositions: new Set(runResults.map(x => JSON.stringify(x.finalState.board))).size,
   progress: {
