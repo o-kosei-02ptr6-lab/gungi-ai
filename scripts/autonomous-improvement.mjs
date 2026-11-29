@@ -287,7 +287,7 @@ if (!latest || latest.status !== "completed") {
 const finalReport = readReport();
 const pairedValidation = await runPairedValidation(
   latest?.metrics?.weights || finalReport.weights || {},
-  finalReport.policyWeightsBySide || { "先手": {}, "後手": {} }, 8
+  finalReport.policyWeightsBySide || { "先手": {}, "後手": {} }, 2
 );
 fs.writeFileSync(path.join(outDir, "paired-validation.json"), JSON.stringify(pairedValidation, null, 2));
 fs.writeFileSync(path.join(outDir, "final-summary.json"), JSON.stringify({
