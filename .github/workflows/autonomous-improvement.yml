@@ -54,7 +54,7 @@ jobs:
           AUTO_CYCLES: ${{ github.event_name == 'workflow_dispatch' && inputs.cycles || '1' }}
           GAME_COUNT: ${{ github.event_name == 'workflow_dispatch' && inputs.games || '3' }}
           MAX_PLIES: "108"
-          AUTO_SEARCH_PROFILE: "standard"
+          AUTO_SEARCH_PROFILE: "five-second"
           TRAINING_STATE_DIR: .training-state
         run: node scripts/autonomous-improvement.mjs
       - name: Upload autonomous analysis
