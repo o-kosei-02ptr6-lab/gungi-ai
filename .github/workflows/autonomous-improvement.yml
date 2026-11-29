@@ -8,15 +8,15 @@ on:
   workflow_dispatch:
     inputs:
       cycles:
-        description: "Maximum learning cycles (1-2)"
+        description: "Maximum learning cycles (1-2); bounded no-cost standard search"
         required: true
-        default: "2"
+        default: "1"
         type: choice
         options: ["1", "2"]
       games:
-        description: "Self-play games per cycle (1-20)"
+        description: "Self-play games per cycle (1-20); keep small for reliable completion"
         required: true
-        default: "10"
+        default: "3"
         type: string
 
 permissions:
@@ -54,7 +54,7 @@ jobs:
           AUTO_CYCLES: ${{ github.event_name == 'workflow_dispatch' && inputs.cycles || '2' }}
           GAME_COUNT: ${{ github.event_name == 'workflow_dispatch' && inputs.games || '10' }}
           MAX_PLIES: "108"
-          SEARCH_PROFILE: "deep"
+          AUTO_SEARCH_PROFILE: "standard"
           TRAINING_STATE_DIR: .training-state
         run: node scripts/autonomous-improvement.mjs
       - name: Upload autonomous analysis
