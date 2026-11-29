@@ -58,6 +58,49 @@ function weightDelta(before, after) {
   const keys = Object.keys(after || {});
   return Object.fromEntries(keys.map(key => [key, Number(((Number(after[key]) || 0) - (Number(before?.[key]) || 0)).toFixed(6))]));
 }
+function summarizeGameDiagnostics(result) {
+  const telemetry = Array.isArray(result.searchTelemetry) ? result.searchTelemetry : [];
+  const history = Array.isArray(result.history) ? result.history : [];
+  const sideSearch = Object.fromEntries(["先手", "後手"].map(side => {
+    const rows = telemetry.filter(item => item.side === side);
+    const counts = key => rows.filter(item => item.stopReason === key).length;
+    return [side, {
+      searches: rows.length,
+      meanCompletedDepth: Number(mean(rows.map(item => item.completedDepth || 0)).toFixed(3)),
+      meanNodes: Math.round(mean(rows.map(item => item.nodes || 0))),
+      meanElapsedMs: Math.round(mean(rows.map(item => item.elapsedMs || 0))),
+      checkSearches: rows.filter(item => item.inCheck).length,
+      timeoutStops: counts("time"),
+      nodeLimitStops: counts("nodes"),
+      stopReasons: Object.fromEntries([...new Set(rows.map(item => item.stopReason || "unknown"))]
+        .map(reason => [reason, rows.filter(item => (item.stopReason || "unknown") === reason).length]))
+    }];
+  }));
+  const historyBySide = Object.fromEntries(["先手", "後手"].map(side => {
+    const rows = history.filter(item => item.side === side);
+    return [side, {
+      placements: rows.filter(item => item.type === "place" || item.type === "deploy").length,
+      moves: rows.filter(item => item.type === "move").length,
+      captures: rows.reduce((sum, item) => sum + (Array.isArray(item.captured) ? item.captured.length : 0), 0)
+    }];
+  }));
+  const kingsPresent = Object.fromEntries(["先手", "後手"].map(side => {
+    const board = result.finalState?.board || [];
+    return [side, board.some(row => Array.isArray(row) && row.some(stack =>
+      Array.isArray(stack) && stack.some(piece => piece && piece.side === side && piece.name === "帥")))];
+  }));
+  return {
+    endReason: result.endReason || "unknown",
+    plies: result.plies || 0,
+    totalNodes: result.nodes || 0,
+    captures: result.captures || 0,
+    deployments: result.deployments || 0,
+    setup: result.setupDiagnostics || null,
+    historyBySide,
+    searchBySide: sideSearch,
+    marshalPresentBySide: kingsPresent
+  };
+}
 function writeLog() {
   fs.writeFileSync(path.join(outDir, "cycle-log.json"), JSON.stringify(log, null, 2));
 }
@@ -106,7 +149,8 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
       results.push({
         pair, seed, candidateSide, winner: result.winner || null, draw: !!result.draw,
         score: result.winner === candidateSide ? 1 : result.winner ? 0 : 0.5,
-        plies: result.plies, nodes: result.nodes, startKey: result.startKey
+        plies: result.plies, nodes: result.nodes, startKey: result.startKey,
+        diagnostics: summarizeGameDiagnostics(result)
       });
     }
   }
@@ -115,6 +159,15 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
     return [side, { games: subset.length, wins: subset.filter(x=>x.score===1).length,
       losses: subset.filter(x=>x.score===0).length, draws: subset.filter(x=>x.score===0.5).length,
       scoreRate: subset.length ? Number((subset.reduce((sum,x)=>sum+x.score,0)/subset.length).toFixed(3)) : 0 }];
+  }));
+  const actualSideResults = Object.fromEntries(["先手", "後手"].map(side => {
+    const subset = results.filter(item => item.winner === side || item.draw);
+    const wins = subset.filter(item => item.winner === side).length;
+    const draws = subset.filter(item => item.draw).length;
+    return [side, {
+      games: subset.length, wins, losses: subset.length - wins - draws, draws,
+      scoreRate: subset.length ? Number(((wins + draws * 0.5) / subset.length).toFixed(3)) : 0
+    }];
   }));
   const matchedStartPositions = Array.from({ length: pairs }, (_, pair) => {
     const pairResults = results.filter(item => item.pair === pair);
@@ -126,7 +179,7 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
     throw new Error("Paired validation did not produce identical, non-empty start-position keys for every pair.");
   }
   return {
-    games: results.length, pairs, results, bySide,
+    games: results.length, pairs, results, bySide, actualSideResults,
     scoreRate: Number((results.reduce((sum,x)=>sum+x.score,0)/results.length).toFixed(3)),
     matchedStartPositions
   };
