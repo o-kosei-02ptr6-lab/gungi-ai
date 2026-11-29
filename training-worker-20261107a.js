@@ -201,9 +201,12 @@
       AI.setWeights(isCandidate?candidateWeights:championWeights);
       const urgent=E.isInCheck(state,side);
       const iterations=[];
+      // Only the candidate uses the experimental deep profile. Keeping the
+      // champion on the standard budget provides a fairer, bounded comparison.
+      const turnSearchOptions=isCandidate?searchOptions:{};
       const result=await S.findBestMove(state,{
         maxDepth:5,timeMs:urgent?900:600,maxNodes:urgent?14000:9000,maxDeployCandidates:8,
-        ...searchOptions,
+        ...turnSearchOptions,
         policyWeights:isCandidate?(candidatePolicyWeights[side]||{}):(championPolicyWeights[side]||{}),
         onProgress:progress=>iterations.push({
           depth:progress.depth,nodes:progress.nodes,elapsedMs:progress.elapsedMs,score:progress.score
@@ -223,7 +226,7 @@
       }
       searchTelemetry.push({
         ply:plies+1,side,isCandidate,inCheck:urgent,
-        requestedDepth:Math.max(1,Math.min(8,Number(searchOptions.maxDepth)||5)),
+        requestedDepth:Math.max(1,Math.min(8,Number(turnSearchOptions.maxDepth)||5)),
         completedDepth:Number.isFinite(result.depth)?result.depth:0,
         stopReason:result.stopReason||"unknown",rootActionCount:result.rootActionCount||0,
         nodes:result.nodes||0,quiescenceNodes:result.quiescenceNodes||0,
@@ -255,7 +258,7 @@
         break;
       }
       positionSample.search={
-        requestedDepth:Math.max(1,Math.min(8,Number(searchOptions.maxDepth)||5)),
+        requestedDepth:Math.max(1,Math.min(8,Number(turnSearchOptions.maxDepth)||5)),
         completedDepth:Number.isFinite(result.depth)?result.depth:0,
         score:Number.isFinite(result.score)?Math.round(result.score):null,
         selectedMove:describeSearchAction(result.bestMove,selectedPiece),
