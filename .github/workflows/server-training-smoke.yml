@@ -19,12 +19,13 @@ on:
         default: "1"
         type: string
       search_profile:
-        description: "Search profile: standard or deep (candidate aims for depth 4; 1.8s soft budget / 5,000-node hard cap)"
+        description: "Search profile: standard, five-second, or deep"
         required: true
-        default: "deep"
+        default: "five-second"
         type: choice
         options:
           - standard
+          - five-second
           - deep
 
 permissions:
