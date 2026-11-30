@@ -36,12 +36,14 @@ const outputDir = path.join(root, "artifacts");
 const gamesRequested = Math.max(1, Math.min(100, Number(process.env.GAME_COUNT) || 10));
 const maxPlies = Math.max(20, Math.min(108, Number(process.env.MAX_PLIES) || 108));
 const checkpointEvery = Math.max(1, Math.min(10, Number(process.env.CHECKPOINT_EVERY) || 1));
-const searchProfile = ["five-second", "deep"].includes(process.env.SEARCH_PROFILE) ? process.env.SEARCH_PROFILE : "standard";
+const searchProfile = ["five-second", "five-second-efficient", "deep"].includes(process.env.SEARCH_PROFILE) ? process.env.SEARCH_PROFILE : "standard";
 const searchOptions = searchProfile === "five-second"
   ? { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 12, maxTTEntries: 60000 }
-  : searchProfile === "deep"
-    ? { maxDepth: 8, minimumDepth: 4, timeMs: 1800, maxNodes: 5000, maxDeployCandidates: 8, maxTTEntries: 30000 }
-    : {};
+  : searchProfile === "five-second-efficient"
+    ? { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 8, maxTTEntries: 60000 }
+    : searchProfile === "deep"
+      ? { maxDepth: 8, minimumDepth: 4, timeMs: 1800, maxNodes: 5000, maxDeployCandidates: 8, maxTTEntries: 30000 }
+      : {};
 
 function normalizePolicyWeights(input) {
   const weights = {};
