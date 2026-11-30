@@ -19,13 +19,14 @@ on:
         default: "1"
         type: string
       search_profile:
-        description: "Search profile: standard, five-second, or deep"
+        description: "Search profile: standard, five-second, five-second-efficient (8 deployment candidates), or deep"
         required: true
         default: "five-second"
         type: choice
         options:
           - standard
           - five-second
+          - five-second-efficient
           - deep
 
 permissions:
