@@ -480,7 +480,9 @@
         (1 + Math.min(2, item.attackers - 1) * 0.3));
     }
 
-    const marshal = E.getMarshalPosition(state, side);
+    // evaluateBreakdown() already computed both Marshal coordinates once per position.
+    // Reuse that shared context instead of rescanning all 81 stacks for each side.
+    const marshal = context.marshalPositions.get(side);
     if (ownInCheck) kingSafety -= 8500;
     if (marshal) {
       let nearbyFriends = 0;
