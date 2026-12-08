@@ -177,6 +177,7 @@
     return S.getPolicyActionKey(state,action)||"";
   }
   async function play(message){
+    E.resetLegalMoveDiagnostics();
     const {candidateWeights,championWeights,candidatePolicyWeights={},championPolicyWeights={},candidateSide,maxPlies=108,searchOptions={},seed=1}=message;
     const setupStart=await makeStartPosition(seed),state=setupStart.state,setupDiagnostics=setupStart.setupDiagnostics;
     const startStateSnapshot={
@@ -326,7 +327,8 @@
       (!!state.winner&&state.winner===sample.attackerSide&&plies+1-sample.ply<=8))
       .map(sample=>({features:candidateSide==="先手"?sample.features:Object.fromEntries(FEATURES.map(k=>[k,-sample.features[k]])),
         target:sample.source==="search-proof"?sample.target:(sample.attackerSide===candidateSide?1:-1)}));
-    return {candidateSide,startKey,setupDiagnostics,trajectory,mateSamples:directSamples,repetitionEvents,searchTelemetry,positionSamples,policySamples,
+    const legalMoveDiagnostics=E.getLegalMoveDiagnostics();
+    return {candidateSide,startKey,setupDiagnostics,legalMoveDiagnostics,trajectory,mateSamples:directSamples,repetitionEvents,searchTelemetry,positionSamples,policySamples,
       searchDepth:searchTelemetry.length?Math.max(...searchTelemetry.map(item=>item.completedDepth)):0,finalTarget,candidateFinalScore:outcome.candidateFinalScore,winner:state.winner||null,draw:state.phase!=="finished"||!state.winner,
       plies,nodes,captures,deployments,uniquePositions:positionVisits.size,repeatedPositionVisits,
       threefoldPositionCount,maxPositionVisits,endReason,adjudicated,adjudicationScore,
