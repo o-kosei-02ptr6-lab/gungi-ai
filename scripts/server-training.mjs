@@ -329,6 +329,13 @@ const summary = {
     maxPositionVisitsThisRun: Math.max(1, ...runResults.map(x => x.maxPositionVisits || 1)),
     repetitionEventCountThisRun: runResults.reduce((sum, x) => sum + (x.repetitionEvents || []).length, 0),
     medianCycleLengthThisRun: (() => { const a=runResults.flatMap(x=>(x.repetitionEvents||[]).map(e=>e.cycleLength)).sort((x,y)=>x-y); return a.length?a[Math.floor(a.length/2)]:0; })(),
+    legalMoveGeneration: (() => {
+      const keys=["targetGenerationCalls","targetsGenerated","validationCalls","legalMovesAccepted","validationRejected","generationCalls","generationElapsedMs","captureGenerationCalls","captureTargetsSkipped","captureGenerationElapsedMs"];
+      const totals=Object.fromEntries(keys.map(key=>[key,runResults.reduce((sum,game)=>sum+(Number(game.legalMoveDiagnostics&&game.legalMoveDiagnostics[key])||0),0)]));
+      totals.meanGenerationElapsedMs=totals.generationCalls?Number((totals.generationElapsedMs/totals.generationCalls).toFixed(3)):0;
+      totals.gamesMeasured=runResults.filter(game=>game.legalMoveDiagnostics).length;
+      return totals;
+    })(),
     searchDiagnostics: (() => {
       const all=runResults.flatMap(x=>x.searchTelemetry||[]);
       const depths={};
