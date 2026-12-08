@@ -176,38 +176,42 @@
     "筒": {1:[[2,0],[-1,1],[-1,-1]],2:[[3,0],[-2,2],[-2,-2]],3:[[4,0],[-3,3],[-3,-3]],jumps:[[2,0],[3,0],[4,0]]},
     "謀": {1:[[1,1],[1,-1],[-1,0]],2:[[2,2],[2,-2],[-2,0]],3:[[3,3],[3,-3],[-3,0]]}
   });
-  function rotateVector(forward, right, side) {
-    return side === "先手" ? [-forward, right] : [forward, right];
-  }
+  // Compile movement vectors once. The old hot path rebuilt combined vectors,
+  // rotated each vector, and searched the jump list on every node.
+  const COMPILED_MOVEMENT = Object.freeze(Object.fromEntries(
+    Object.entries(MOVE_RULES).map(([name, rule]) => [name,
+      Object.freeze(["先手", "後手"].map(side => Object.freeze([1, 2, 3].map(level => {
+        const vectors = [...rule[1], ...(level >= 2 ? rule[2] : []), ...(level >= 3 ? rule[3] : [])];
+        const jumps = new Set((rule.jumps || []).map(([f, r]) => f + "," + r));
+        return Object.freeze({
+          steps: Object.freeze(vectors.map(([f, r]) => {
+            const forward = side === "先手" ? -f : f;
+            return Object.freeze([forward, r, jumps.has(f + "," + r)]);
+          })),
+          rays: Object.freeze((rule.rays || []).map(([f, r]) =>
+            Object.freeze([side === "先手" ? -f : f, r])))
+        });
+      })))]))
+  ));
   function getMovementTargets(state, row, col) {
     const stack = getStack(state, row, col);
     if (!stack || !stack.length || stack.length > 3) return [];
     const piece = stack[stack.length - 1];
-    const level = stack.length;
-    const rule = MOVE_RULES[piece.name];
-    if (!rule) return [];
-    const vectors = [...rule[1], ...(level >= 2 ? rule[2] : []), ...(level >= 3 ? rule[3] : [])];
+    const compiled = COMPILED_MOVEMENT[piece.name];
+    if (!compiled) return [];
+    const movement = compiled[piece.side === "先手" ? 0 : 1][stack.length - 1];
     const targets = [];
-    // Board coordinates are bounded (9x9). An indexed byte array avoids
-    // allocating coordinate strings and hashing them in a Set for every piece.
     const seen = new Uint8Array(SIZE * SIZE);
-    const jumps = rule.jumps || [];
-    for (const [f, r] of vectors) {
-      const [dr, dc] = rotateVector(f, r, piece.side);
+    for (const [dr, dc, jump] of movement.steps) {
       const tr = row + dr, tc = col + dc;
       if (!isInside(tr, tc)) continue;
       const key = tr * SIZE + tc;
       if (!seen[key]) {
         seen[key] = 1;
-        let jump = false;
-        for (let i = 0; i < jumps.length; i += 1) {
-          if (jumps[i][0] === f && jumps[i][1] === r) { jump = true; break; }
-        }
         targets.push({ row: tr, col: tc, jump });
       }
     }
-    for (const [f, r] of (rule.rays || [])) {
-      const [dr, dc] = rotateVector(f, r, piece.side);
+    for (const [dr, dc] of movement.rays) {
       let tr = row + dr, tc = col + dc;
       while (isInside(tr, tc)) {
         const key = tr * SIZE + tc;
@@ -215,8 +219,7 @@
           seen[key] = 1;
           targets.push({ row: tr, col: tc, jump: false, ray: true });
         }
-        const blocking = getTopPiece(state, tr, tc);
-        if (blocking) break;
+        if (getTopPiece(state, tr, tc)) break;
         tr += dr; tc += dc;
       }
     }
