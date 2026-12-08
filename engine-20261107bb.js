@@ -26,6 +26,22 @@
   function isInside(row, col) {
     return Number.isInteger(row) && Number.isInteger(col) && row >= 0 && row < SIZE && col >= 0 && col < SIZE;
   }
+  // 盤内で起こり得る全移動差分について、途中マスの相対座標を事前計算する。
+  // canMoveToが探索中に何百万回も呼ばれるため、毎回のGCD計算と配列生成を避ける。
+  const INTERMEDIATE_PATHS = Array.from({ length: SIZE * 2 - 1 }, (_, rowIndex) =>
+    Array.from({ length: SIZE * 2 - 1 }, (_, colIndex) => {
+      const dr = rowIndex - (SIZE - 1), dc = colIndex - (SIZE - 1);
+      let a = Math.abs(dr), b = Math.abs(dc);
+      while (b !== 0) { const t = b; b = a % b; a = t; }
+      if (a <= 1) return Object.freeze([]);
+      const stepRow = dr / a, stepCol = dc / a;
+      const steps = [];
+      for (let step = 1; step < a; step += 1) {
+        steps.push(Object.freeze([stepRow * step, stepCol * step]));
+      }
+      return Object.freeze(steps);
+    })
+  );
   function getStack(state, row, col) {
     if (!isInside(row, col)) return null;
     return state.board[row][col];
@@ -298,18 +314,11 @@
     }
     const deltaRow = toRow - fromRow;
     const deltaCol = toCol - fromCol;
-    const absRow = Math.abs(deltaRow), absCol = Math.abs(deltaCol);
-    // Check the exact lattice points between source and destination.
-    // This correctly handles diagonal, orthogonal and (2,1)-style offsets.
-    function gcd(a, b) {
-      while (b !== 0) { const t = b; b = a % b; a = t; }
-      return a;
-    }
-    const divisor = gcd(absRow, absCol);
-    if (divisor <= 1) return true;
-    const stepRow = deltaRow / divisor, stepCol = deltaCol / divisor;
-    for (let step = 1; step < divisor; step += 1) {
-      if (getStack(state, fromRow + stepRow * step, fromCol + stepCol * step).length) return false;
+    // Check the exact lattice points between source and destination using the
+    // precomputed path for this board-relative displacement.
+    const intermediate = INTERMEDIATE_PATHS[deltaRow + SIZE - 1][deltaCol + SIZE - 1];
+    for (const [stepRow, stepCol] of intermediate) {
+      if (getStack(state, fromRow + stepRow, fromCol + stepCol).length) return false;
     }
     return true;
   }
