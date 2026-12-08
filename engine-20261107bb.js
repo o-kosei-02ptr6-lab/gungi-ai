@@ -191,7 +191,7 @@
           rays: Object.freeze((rule.rays || []).map(([f, r]) =>
             Object.freeze([side === "先手" ? -f : f, r])))
         });
-      })))]))
+      }))))]))
   ));
   function getMovementTargets(state, row, col) {
     const stack = getStack(state, row, col);
