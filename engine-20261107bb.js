@@ -178,21 +178,37 @@
   });
   // Compile movement vectors once. The old hot path rebuilt combined vectors,
   // rotated each vector, and searched the jump list on every node.
-  const COMPILED_MOVEMENT = Object.freeze(Object.fromEntries(
-    Object.entries(MOVE_RULES).map(([name, rule]) => [name,
-      Object.freeze(["先手", "後手"].map(side => Object.freeze([1, 2, 3].map(level => {
-        const vectors = [...rule[1], ...(level >= 2 ? rule[2] : []), ...(level >= 3 ? rule[3] : [])];
-        const jumps = new Set((rule.jumps || []).map(([f, r]) => f + "," + r));
-        return Object.freeze({
-          steps: Object.freeze(vectors.map(([f, r]) => {
+  const COMPILED_MOVEMENT = (() => {
+    const compiled = {};
+    for (const [name, rule] of Object.entries(MOVE_RULES)) {
+      const bySide = [];
+      for (const side of ["先手", "後手"]) {
+        const byLevel = [];
+        for (const level of [1, 2, 3]) {
+          const vectors = [
+            ...rule[1],
+            ...(level >= 2 ? rule[2] : []),
+            ...(level >= 3 ? rule[3] : [])
+          ];
+          const jumps = new Set((rule.jumps || []).map(([f, r]) => f + "," + r));
+          const steps = vectors.map(([f, r]) => {
             const forward = side === "先手" ? -f : f;
             return Object.freeze([forward, r, jumps.has(f + "," + r)]);
-          })),
-          rays: Object.freeze((rule.rays || []).map(([f, r]) =>
-            Object.freeze([side === "先手" ? -f : f, r])))
-        });
-      }))))])))
-  ));
+          });
+          const rays = (rule.rays || []).map(([f, r]) =>
+            Object.freeze([side === "先手" ? -f : f, r])
+          );
+          byLevel.push(Object.freeze({
+            steps: Object.freeze(steps),
+            rays: Object.freeze(rays)
+          }));
+        }
+        bySide.push(Object.freeze(byLevel));
+      }
+      compiled[name] = Object.freeze(bySide);
+    }
+    return Object.freeze(compiled);
+  })();
   function getMovementTargets(state, row, col) {
     const stack = getStack(state, row, col);
     if (!stack || !stack.length || stack.length > 3) return [];
