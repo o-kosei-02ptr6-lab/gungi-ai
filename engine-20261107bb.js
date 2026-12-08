@@ -257,7 +257,11 @@
     }
     return targets;
   }
+  const legalMoveDiagnostics={targetGenerationCalls:0,targetsGenerated:0,validationCalls:0,legalMovesAccepted:0,validationRejected:0,generationCalls:0,generationElapsedMs:0,captureGenerationCalls:0,captureTargetsSkipped:0,captureGenerationElapsedMs:0};
+  function resetLegalMoveDiagnostics(){for(const key of Object.keys(legalMoveDiagnostics))legalMoveDiagnostics[key]=0;}
+  function getLegalMoveDiagnostics(){return {...legalMoveDiagnostics};}
   function canMoveTo(state, fromRow, fromCol, toRow, toCol, knownOption = null) {
+    legalMoveDiagnostics.validationCalls+=1;
     if (!isInside(toRow, toCol) || (fromRow === toRow && fromCol === toCol)) return false;
     const source = getStack(state, fromRow, fromCol);
     if (!source || !source.length || source.length > 3) return false;
@@ -476,14 +480,19 @@
   }
 
   function generateLegalMoves(state, side) {
+    const startedAt=performance.now(); legalMoveDiagnostics.generationCalls+=1;
     const moves = [];
     for (let row = 0; row < SIZE; row += 1) for (let col = 0; col < SIZE; col += 1) {
       const stack = state.board[row][col];
       if (!stack.length || stack[stack.length - 1].side !== side) continue;
-      for (const target of getMovementTargets(state, row, col)) {
-        if (canMoveTo(state, row, col, target.row, target.col, target)) moves.push({ from:{row,col}, to:{row:target.row,col:target.col}, piece:stack[stack.length-1] });
+      const targets=getMovementTargets(state,row,col);
+      legalMoveDiagnostics.targetGenerationCalls+=1; legalMoveDiagnostics.targetsGenerated+=targets.length;
+      for(const target of targets){
+        if(canMoveTo(state,row,col,target.row,target.col,target)){moves.push({from:{row,col},to:{row:target.row,col:target.col},piece:stack[stack.length-1]});legalMoveDiagnostics.legalMovesAccepted+=1;}
+        else legalMoveDiagnostics.validationRejected+=1;
       }
     }
+    legalMoveDiagnostics.generationElapsedMs+=performance.now()-startedAt;
     return moves;
   }
 
@@ -491,18 +500,20 @@
   // Filter destinations before the more expensive path/blocker validation so
   // quiet destinations do not consume the tactical-search move-generation budget.
   function generateLegalCaptures(state, side) {
+    const startedAt=performance.now(); legalMoveDiagnostics.captureGenerationCalls+=1;
     const moves = [];
     for (let row = 0; row < SIZE; row += 1) for (let col = 0; col < SIZE; col += 1) {
       const stack = state.board[row][col];
       if (!stack.length || stack[stack.length - 1].side !== side) continue;
       for (const target of getMovementTargets(state, row, col)) {
         const destination = state.board[target.row][target.col];
-        if (!destination.length || destination[destination.length - 1].side === side) continue;
+        if (!destination.length || destination[destination.length - 1].side === side) {legalMoveDiagnostics.captureTargetsSkipped+=1;continue;}
         if (canMoveTo(state, row, col, target.row, target.col, target)) {
           moves.push({ from:{row,col}, to:{row:target.row,col:target.col}, piece:stack[stack.length-1] });
         }
       }
     }
+    legalMoveDiagnostics.captureGenerationElapsedMs+=performance.now()-startedAt;
     return moves;
   }
 
@@ -524,6 +535,7 @@
     };
   }
   window.GungiEngine = Object.freeze({
+    resetLegalMoveDiagnostics,getLegalMoveDiagnostics,
     SIZE, PIECE_COUNTS, createEmptyBoard, createPiece, createInventory, createGameState,
     isInside, getStack, getTopPiece, isMovablePiece, canPlacePiece, placePiece, finishSetup, getFrontmostFriendlyRow, canDeployPiece, deployPiece, resolveLandingStack,
     MOVE_RULES, getMovementTargets, canMoveTo, movePiece, getMarshalPosition, isInCheck, findLegalCheckEvasion, hasLegalCheckEvasion, finishIfCheckmate, generateLegalMoves, generateLegalCaptures
