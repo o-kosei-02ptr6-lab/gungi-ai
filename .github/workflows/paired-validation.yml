@@ -1,0 +1,68 @@
+name: Paired validation of trained Gungi AI
+
+on:
+  workflow_dispatch:
+    inputs:
+      training_run_id:
+        description: "Successful training run ID whose checkpoint should be tested"
+        required: true
+        default: "48187115611"
+        type: string
+      pairs:
+        description: "Matched starting positions (each pair plays both sides)"
+        required: true
+        default: "25"
+        type: choice
+        options: ["5", "10", "15", "20", "25", "30", "40", "50"]
+  push:
+    branches: [main]
+    paths:
+      - "scripts/autonomous-improvement.mjs"
+      - ".github/workflows/paired-validation.yml"
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: gungi-paired-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    env:
+      VALIDATION_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.training_run_id || '48187115611' }}
+      VALIDATION_PAIRS: ${{ github.event_name == 'workflow_dispatch' && inputs.pairs || '25' }}
+    steps:
+      - name: Check out validation code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Download the selected training checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: server-training-${{ env.VALIDATION_RUN_ID }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: ${{ env.VALIDATION_RUN_ID }}
+          path: training-artifact
+      - name: Run matched-start validation without further training
+        env:
+          VALIDATION_ONLY: "1"
+          VALIDATION_CHECKPOINT_PATH: training-artifact/server-training-checkpoint.json
+          MAX_PLIES: "108"
+        run: node scripts/autonomous-improvement.mjs
+      - name: Upload paired validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: paired-validation-${{ env.VALIDATION_RUN_ID }}-${{ github.run_id }}
+          path: artifacts/autonomous/paired-validation-only.json
+          if-no-files-found: warn
+          retention-days: 30
