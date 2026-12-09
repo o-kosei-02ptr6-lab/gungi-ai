@@ -19,6 +19,7 @@ on:
     paths:
       - "scripts/autonomous-improvement.mjs"
       - "scripts/movegen-regression.mjs"
+      - "training-worker-20261107a.js"
       - ".github/workflows/paired-validation.yml"
 
 permissions:
