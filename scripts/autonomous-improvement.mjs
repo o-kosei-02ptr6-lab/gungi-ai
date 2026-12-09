@@ -199,6 +199,57 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
   };
 }
 
+if (process.env.VALIDATION_ONLY === "1") {
+  const checkpointPath = process.env.VALIDATION_CHECKPOINT_PATH;
+  if (!checkpointPath) throw new Error("VALIDATION_CHECKPOINT_PATH is required.");
+  const checkpoint = JSON.parse(fs.readFileSync(path.resolve(root, checkpointPath), "utf8"));
+  if (checkpoint.format !== "gungi-server-training-checkpoint" ||
+      ![1, 2].includes(checkpoint.version) ||
+      !Number.isFinite(Number(checkpoint.games)) || Number(checkpoint.games) < 1) {
+    throw new Error("The supplied training checkpoint is invalid or incomplete.");
+  }
+  const featureKeys = ["material","hand","position","activity","mobility","threats","exposure","kingSafety","mateNet"];
+  const candidateWeights = {};
+  for (const key of featureKeys) {
+    const value = Number(checkpoint.weights && checkpoint.weights[key]);
+    if (!Number.isFinite(value) || value < 0.25 || value > 2.5) {
+      throw new Error("Invalid learned weight in checkpoint: " + key);
+    }
+    candidateWeights[key] = value;
+  }
+  const pairs = Math.max(1, Math.min(50, Number(process.env.VALIDATION_PAIRS) || 25));
+  regression();
+  const pairedValidation = await runPairedValidation(
+    candidateWeights,
+    checkpoint.policyWeightsBySide || { "先手": {}, "後手": {} },
+    pairs
+  );
+  const summary = {
+    success: true,
+    mode: "validation-only-no-training",
+    candidateCheckpointGames: Number(checkpoint.games),
+    checkpointUpdatedAt: checkpoint.updatedAt || null,
+    pairs,
+    ...pairedValidation,
+    baselineWeights: Object.fromEntries(featureKeys.map(key => [key, 1])),
+    promotionDecision: "not-automatic; retain champion pending a larger statistically meaningful validation",
+    note: "Candidate checkpoint weights were evaluated against the unchanged baseline. No training or checkpoint mutation was performed."
+  };
+  fs.writeFileSync(path.join(outDir, "paired-validation-only.json"), JSON.stringify(summary, null, 2));
+  console.log(JSON.stringify({
+    event: "paired-validation-only-complete",
+    success: summary.success,
+    candidateCheckpointGames: summary.candidateCheckpointGames,
+    games: summary.games,
+    pairs: summary.pairs,
+    scoreRate: summary.scoreRate,
+    bySide: summary.bySide,
+    actualSideResults: summary.actualSideResults,
+    matchedStartPositions: summary.matchedStartPositions
+  }, null, 2));
+  process.exit(0);
+}
+
 console.log(JSON.stringify({
   event: "free-autonomous-training-start",
   mode: "deterministic-self-play-and-TD-weight-learning",
