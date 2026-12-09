@@ -2,13 +2,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const self = {};
 const context = vm.createContext({
   self, window: self, console, Date, Math, Map, Set, Object, Array, Number,
-  String, Boolean, JSON, Promise, Error, TypeError, Uint8Array
+  String, Boolean, JSON, Promise, Error, TypeError, Uint8Array, performance
 });
 vm.runInContext(
   fs.readFileSync(path.join(root, "engine-20261107bb.js"), "utf8"),
