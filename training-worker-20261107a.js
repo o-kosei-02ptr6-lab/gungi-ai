@@ -178,7 +178,7 @@
   }
   async function play(message){
     E.resetLegalMoveDiagnostics();
-    const {candidateWeights,championWeights,candidatePolicyWeights={},championPolicyWeights={},candidateSide,maxPlies=108,searchOptions={},seed=1}=message;
+    const {candidateWeights,championWeights,candidatePolicyWeights={},championPolicyWeights={},candidateSide,maxPlies=108,searchOptions={},championSearchOptions={},seed=1}=message;
     const setupStart=await makeStartPosition(seed),state=setupStart.state,setupDiagnostics=setupStart.setupDiagnostics;
     const startStateSnapshot={
       board:state.board.map(row=>row.map(stack=>stack.map(piece=>({side:piece.side,name:piece.name})))),
@@ -202,9 +202,9 @@
       AI.setWeights(isCandidate?candidateWeights:championWeights);
       const urgent=E.isInCheck(state,side);
       const iterations=[];
-      // Only the candidate uses the experimental deep profile. Keeping the
-      // champion on the standard budget provides a fairer, bounded comparison.
-      const turnSearchOptions=isCandidate?searchOptions:{};
+      // Validation can provide an equal search budget to both players. Ordinary
+      // training keeps the champion on its standard budget unless explicitly set.
+      const turnSearchOptions=isCandidate?searchOptions:championSearchOptions;
       const result=await S.findBestMove(state,{
         maxDepth:5,timeMs:urgent?900:600,maxNodes:urgent?14000:9000,maxDeployCandidates:8,
         ...turnSearchOptions,
