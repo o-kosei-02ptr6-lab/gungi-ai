@@ -139,7 +139,8 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
     self.onmessage({ data: {
       id, candidateWeights, championWeights: baseline,
       candidatePolicyWeights: candidatePolicyWeightsBySide || { "先手": {}, "後手": {} },
-      championPolicyWeights: {}, candidateSide, maxPlies, searchOptions, seed
+      championPolicyWeights: {}, candidateSide, maxPlies,
+      searchOptions, championSearchOptions: searchOptions, seed
     }});
   });
   const results = [];
