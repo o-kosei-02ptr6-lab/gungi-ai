@@ -18,6 +18,7 @@ on:
     branches: [main]
     paths:
       - "scripts/autonomous-improvement.mjs"
+      - "scripts/movegen-regression.mjs"
       - ".github/workflows/paired-validation.yml"
 
 permissions:
