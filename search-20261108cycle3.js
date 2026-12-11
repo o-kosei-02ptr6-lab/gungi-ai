@@ -968,6 +968,29 @@
     const replyBeamSize=Math.max(2,Math.min(10,Number(options.replyBeam)||6));
     let nodes=0,best=null,bestScore=-INF,bestGain=-INF,completed=0;
     const baseScore=AI.evaluate(state,side);
+    // 初期配置が終わった直後に、2段以上の味方スタックを相手が
+    // 1手で丸ごと取れる形を強く避ける。通常局面の評価関数は変更せず、
+    // 配置完了候補だけ実際の捕獲手を再生して危険度を加算する。
+    function setupAdjustedScore(position){
+      const score=AI.evaluate(position,side);
+      if(position.phase!=="move")return score;
+      const attacker=enemy,threatValues=[];
+      const moves=E.generateLegalMoves(position,attacker);
+      for(const move of moves){
+        const target=position.board[move.to.row][move.to.col];
+        if(!target||target.length<2||target[target.length-1].side!==side)continue;
+        const trial=cloneState(position);
+        trial.turn=attacker;
+        const capture=E.movePiece(trial,move.from.row,move.from.col,move.to.row,move.to.col,"capture");
+        if(!capture.ok)continue;
+        if(!(capture.gameOver&&capture.winner===attacker)&&E.isInCheck(trial,attacker))continue;
+        const value=(capture.captured||[]).reduce((sum,piece)=>sum+(PIECE_VALUES[piece.name]||0),0);
+        if(value>0)threatValues.push(value);
+      }
+      threatValues.sort((a,b)=>b-a);
+      const exposedValue=(threatValues[0]||0)+(threatValues[1]||0)*0.25;
+      return score-Math.min(1800,Math.round(exposedValue*0.65));
+    }
     function variants(position,actingSide,limit){
       const actions=generateSetupActions(position),hasPlaced=position.history.some(h=>h.type==="place"&&h.side===actingSide);
       const canFinish=options.allowFinish!==false&&hasPlaced&&!position.setupFinishPending&&
@@ -997,7 +1020,7 @@
     // remainder of setup. Follow a bounded beam of opponent placements all
     // the way to the mandatory final placement, rather than judging only one reply.
     function completeOpponentSetup(startState){
-      let frontier=[{state:startState,score:AI.evaluate(startState,side)}];
+      let frontier=[{state:startState,score:setupAdjustedScore(startState)}];
       let bestTerminal=null,depth=0;
       while(frontier.length&&depth<30&&nodes<maxNodes&&now()<deadline){
         const next=[];
@@ -1010,7 +1033,7 @@
           const replies=variants(item.state,enemy,replyLimit);
           for(const reply of replies){
             if(nodes>=maxNodes||now()>=deadline)break;
-            reply.score=AI.evaluate(reply.next,side)+reply.priority;
+            reply.score=setupAdjustedScore(reply.next)+reply.priority;
             nodes++;
             if(reply.next.phase==="move"){
               if(bestTerminal===null||reply.score<bestTerminal)bestTerminal=reply.score;
@@ -1030,7 +1053,7 @@
     const scoredRoot=[];
     for(const candidate of root){
       if(nodes>=maxNodes||now()>=deadline)break;
-      candidate.score=AI.evaluate(candidate.next,side)+candidate.priority;
+      candidate.score=setupAdjustedScore(candidate.next)+candidate.priority;
       nodes++;scoredRoot.push(candidate);
     }
     scoredRoot.sort((a,b)=>b.score-a.score);
