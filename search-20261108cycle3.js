@@ -1068,7 +1068,7 @@
         const replies=variants(replyState,enemy,replyLimit),scoredReplies=[];
         for(const reply of replies){
           if(nodes>=maxNodes||now()>=deadline)break;
-          reply.score=AI.evaluate(reply.next,side)+reply.priority;
+          reply.score=setupAdjustedScore(reply.next)+reply.priority;
           nodes++;scoredReplies.push(reply);
         }
         scoredReplies.sort((a,b)=>a.score-b.score);
