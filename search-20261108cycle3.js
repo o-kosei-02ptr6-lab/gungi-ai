@@ -974,11 +974,15 @@
     function setupAdjustedScore(position){
       const score=AI.evaluate(position,side);
       if(position.phase!=="move")return score;
-      const attacker=enemy,threatValues=[];
+      // 配置完了後の実際の初手側を攻撃側とする。先手が先に動くため、
+      // 評価視点が先手なら後手スタックの捕獲機会を加点し、後手なら自陣の
+      // exposed stack を減点する。
+      const attacker=position.turn==="先手"||position.turn==="後手"?position.turn:enemy;
+      const victim=other(attacker),threatValues=[];
       const moves=E.generateLegalMoves(position,attacker);
       for(const move of moves){
         const target=position.board[move.to.row][move.to.col];
-        if(!target||target.length<2||target[target.length-1].side!==side)continue;
+        if(!target||target.length<2||target[target.length-1].side!==victim)continue;
         const trial=cloneState(position);
         trial.turn=attacker;
         const capture=E.movePiece(trial,move.from.row,move.from.col,move.to.row,move.to.col,"capture");
@@ -989,7 +993,8 @@
       }
       threatValues.sort((a,b)=>b-a);
       const exposedValue=(threatValues[0]||0)+(threatValues[1]||0)*0.25;
-      return score-Math.min(1800,Math.round(exposedValue*0.65));
+      const risk=Math.min(1800,Math.round(exposedValue*0.65));
+      return score+(victim===side?-risk:risk);
     }
     function variants(position,actingSide,limit){
       const actions=generateSetupActions(position),hasPlaced=position.history.some(h=>h.type==="place"&&h.side===actingSide);
