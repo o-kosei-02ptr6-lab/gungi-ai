@@ -1,6 +1,10 @@
 name: Paired validation of trained Gungi AI
 
 on:
+  workflow_run:
+    workflows: ["Server self-play training"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
       training_run_id:
@@ -33,10 +37,11 @@ concurrency:
 
 jobs:
   validate:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     env:
-      VALIDATION_RUN_ID: ${{ github.event_name == 'workflow_dispatch' && inputs.training_run_id || '48187115611' }}
+      VALIDATION_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || (github.event_name == 'workflow_dispatch' && inputs.training_run_id || '48187115611') }}
       VALIDATION_PAIRS: ${{ github.event_name == 'workflow_dispatch' && inputs.pairs || '25' }}
     steps:
       - name: Check out validation code
