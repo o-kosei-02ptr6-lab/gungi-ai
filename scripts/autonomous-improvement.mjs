@@ -40,9 +40,18 @@ function summarize(report) {
     gamesThisRun: report.gamesThisRun,
     totalGames: report.totalGames,
     candidateWins: wins,
+    opponentWins: losses,
     championWins: losses,
     draws,
     candidateScoreRate: results.length ? Number(((wins + draws * 0.5) / results.length).toFixed(3)) : 0,
+    opponentBreakdown: Object.fromEntries([...new Set(results.map(game => game.opponent || "initial-baseline"))].map(label => {
+      const subset = results.filter(game => (game.opponent || "initial-baseline") === label);
+      const opponentWins = subset.filter(game => game.winner && game.winner !== game.candidateSide).length;
+      const opponentDraws = subset.filter(game => game.draw).length;
+      return [label, { games: subset.length, candidateWins: subset.length - opponentWins - opponentDraws,
+        opponentWins, draws: opponentDraws,
+        candidateScoreRate: subset.length ? Number(((subset.length - opponentWins - opponentDraws + opponentDraws * 0.5) / subset.length).toFixed(3)) : 0 }];
+    })),
     meanCompletedDepth: diagnostics.meanCompletedDepth || 0,
     meanElapsedMs: diagnostics.meanElapsedMs || 0,
     meanNodes: diagnostics.meanNodes || 0,
