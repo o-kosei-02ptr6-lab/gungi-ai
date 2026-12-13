@@ -246,7 +246,10 @@ for (let index = 0; index < gamesRequested; index++) {
   const beforeWeights = { ...checkpoint.weights };
   const gameNumber = checkpoint.games + 1;
   const beforePolicyWeightsBySide = { "先手": { ...(checkpoint.policyWeightsBySide["先手"] || {}) }, "後手": { ...(checkpoint.policyWeightsBySide["後手"] || {}) } };
-  // Keep each adjacent first/second-side pair against the same opponent. The pool\n  // changes only after every 10 completed games, so it cannot change mid-pair.\n  const trainingPairId = Math.floor((gameNumber - 1) / 2);\n  const opponent = checkpoint.opponentPool[trainingPairId % checkpoint.opponentPool.length];
+  // Keep each adjacent first/second-side pair against the same opponent.
+  // The pool changes only after every 10 completed games, so it cannot change mid-pair.
+  const trainingPairId = Math.floor((gameNumber - 1) / 2);
+  const opponent = checkpoint.opponentPool[trainingPairId % checkpoint.opponentPool.length];
   const result = await playGame("server-training-" + gameNumber, beforeWeights, opponent.weights,
     beforePolicyWeightsBySide, opponent.policyWeightsBySide, candidateSide, gameNumber * 7919 + 104729, searchOptions);
   let learned = { weights: beforeWeights, updates: 0, meanTdError: 0 };
