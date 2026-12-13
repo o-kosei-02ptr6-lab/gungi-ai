@@ -372,6 +372,34 @@ const summary = {
   runStartedAt, completedAt: new Date().toISOString(),
   resumed: !!previous, gamesThisRun: runResults.length, totalGames: checkpoint.games,
   sideResults, candidateSideResults,
+  trainingPairDiagnostics: (() => {
+    const pairs = new Map();
+    for (const game of runResults) {
+      const key = String(game.trainingPairId);
+      if (!pairs.has(key)) pairs.set(key, []);
+      pairs.get(key).push(game);
+    }
+    const groups = [...pairs.values()];
+    const complete = groups.filter(group => group.length === 2);
+    const valid = complete.filter(group =>
+      new Set(group.map(game => game.opponent)).size === 1 &&
+      new Set(group.map(game => game.candidateSide)).size === 2
+    );
+    return {
+      pairCount: groups.length,
+      completePairs: complete.length,
+      incompletePairs: groups.length - complete.length,
+      validPairs: valid.length,
+      invalidPairs: complete.length - valid.length,
+      allCompletePairsBalanced: complete.length > 0 && valid.length === complete.length
+    };
+  })(),
+  opponentSideBalance: Object.fromEntries([...new Set(runResults.map(game => game.opponent))].map(label => {
+    const games = runResults.filter(game => game.opponent === label);
+    const first = games.filter(game => game.candidateSide === "先手").length;
+    const second = games.filter(game => game.candidateSide === "後手").length;
+    return [label, { games: games.length, candidateFirst: first, candidateSecond: second, sideDifference: Math.abs(first - second) }];
+  })),
   maxPlies, searchProfile, searchOptions, results: runResults, uniqueStartPositions: new Set(runResults.map(x => x.startKey)).size,
   uniqueFinalPositions: new Set(runResults.map(x => JSON.stringify(x.finalState.board))).size,
   progress: {
