@@ -122,6 +122,13 @@ function readCheckpoint() {
       games: Math.max(0, Number(saved.games) || 0),
       weights: normalizeWeights(saved.weights),
       policyWeightsBySide: normalizePolicyWeightsBySide(saved.policyWeightsBySide || saved.policyWeights),
+      opponentPool: Array.isArray(saved.opponentPool) ? saved.opponentPool
+        .filter(item => item && item.weights && typeof item.weights === "object")
+        .slice(-4).map(item => ({
+          label: String(item.label || "historical"),
+          weights: normalizeWeights(item.weights),
+          policyWeightsBySide: normalizePolicyWeightsBySide(item.policyWeightsBySide || {})
+        })) : [],
       totals: saved.totals && typeof saved.totals === "object" ? saved.totals : {},
       updatedAt: saved.updatedAt || null
     };
@@ -182,7 +189,10 @@ function saveCheckpoint(checkpoint) {
   const temporary = checkpointPath + ".tmp";
   fs.writeFileSync(temporary, JSON.stringify({
     format: "gungi-server-training-checkpoint", version: 2,
-    games: checkpoint.games, weights: checkpoint.weights, policyWeightsBySide: checkpoint.policyWeightsBySide || { "先手": {}, "後手": {} }, totals: checkpoint.totals,
+    games: checkpoint.games, weights: checkpoint.weights,
+    policyWeightsBySide: checkpoint.policyWeightsBySide || { "先手": {}, "後手": {} },
+    opponentPool: Array.isArray(checkpoint.opponentPool) ? checkpoint.opponentPool.slice(-4) : [],
+    totals: checkpoint.totals,
     updatedAt: new Date().toISOString()
   }, null, 2));
   fs.renameSync(temporary, checkpointPath);
@@ -203,9 +213,19 @@ const previous = readCheckpoint();
 let checkpoint = previous || {
   format: "gungi-server-training-checkpoint", version: 2, games: 0,
   weights: { ...BASELINE }, policyWeightsBySide: { "先手": {}, "後手": {} },
+  opponentPool: [],
   totals: { candidateWins: 0, championWins: 0, draws: 0, nodes: 0, plies: 0, tdUpdates: 0, mateUpdates: 0, tdErrorSum: 0, tdErrorGames: 0 }
 };
-const championWeights = { ...BASELINE };
+// The unchanged initial AI is always retained as a reference opponent. Historical
+// snapshots are added every 10 completed games and rotated with the baseline.
+if (!Array.isArray(checkpoint.opponentPool)) checkpoint.opponentPool = [];
+if (!checkpoint.opponentPool.some(item => item.label === "initial-baseline")) {
+  checkpoint.opponentPool.unshift({
+    label: "initial-baseline", weights: { ...BASELINE },
+    policyWeightsBySide: { "先手": {}, "後手": {} }
+  });
+}
+checkpoint.opponentPool = checkpoint.opponentPool.slice(-4);
 const runResults = [];
 const runStartedAt = new Date().toISOString();
 console.log(JSON.stringify({
@@ -220,8 +240,9 @@ for (let index = 0; index < gamesRequested; index++) {
   const beforeWeights = { ...checkpoint.weights };
   const gameNumber = checkpoint.games + 1;
   const beforePolicyWeightsBySide = { "先手": { ...(checkpoint.policyWeightsBySide["先手"] || {}) }, "後手": { ...(checkpoint.policyWeightsBySide["後手"] || {}) } };
-  const result = await playGame("server-training-" + gameNumber, beforeWeights, championWeights,
-    beforePolicyWeightsBySide, {}, candidateSide, gameNumber * 7919 + 104729, searchOptions);
+  const opponent = checkpoint.opponentPool[(gameNumber - 1) % checkpoint.opponentPool.length];
+  const result = await playGame("server-training-" + gameNumber, beforeWeights, opponent.weights,
+    beforePolicyWeightsBySide, opponent.policyWeightsBySide, candidateSide, gameNumber * 7919 + 104729, searchOptions);
   let learned = { weights: beforeWeights, updates: 0, meanTdError: 0 };
   const policyOutcome = result.winner === candidateSide ? 1 : result.winner ? -1 : 0;
   const learnedPolicyBySide = {};
@@ -237,6 +258,23 @@ for (let index = 0; index < gamesRequested; index++) {
   const mate = trainMateSamples(result.mateSamples, learned.weights);
   checkpoint.weights = mate.weights;
   checkpoint.games++;
+  // Keep a small, diverse archive of previous learned opponents. Snapshots are
+  // taken only at fixed intervals, so the pool does not fill with near-identical
+  // adjacent checkpoints. The initial baseline remains one of the opponents.
+  let snapshotAdded = false;
+  if (checkpoint.games % 10 === 0) {
+    const label = "checkpoint-game-" + checkpoint.games;
+    checkpoint.opponentPool = checkpoint.opponentPool.filter(item => item.label !== label);
+    checkpoint.opponentPool.push({
+      label, weights: { ...checkpoint.weights },
+      policyWeightsBySide: {
+        "先手": { ...(checkpoint.policyWeightsBySide["先手"] || {}) },
+        "後手": { ...(checkpoint.policyWeightsBySide["後手"] || {}) }
+      }
+    });
+    checkpoint.opponentPool = checkpoint.opponentPool.slice(-4);
+    snapshotAdded = true;
+  }
   const totals = checkpoint.totals;
   totals.candidateWins = (totals.candidateWins || 0) + (result.winner === candidateSide ? 1 : 0);
   totals.championWins = (totals.championWins || 0) + (result.winner && result.winner !== candidateSide ? 1 : 0);
@@ -251,7 +289,8 @@ for (let index = 0; index < gamesRequested; index++) {
   totals.tdErrorSum = (totals.tdErrorSum || 0) + (learned.meanTdError || 0);
   totals.tdErrorGames = (totals.tdErrorGames || 0) + (learned.updates ? 1 : 0);
   const gameSummary = {
-    game: checkpoint.games, candidateSide, winner: result.winner || null, draw: !!result.draw,
+    game: checkpoint.games, candidateSide, opponent: opponent.label, opponentPoolSize: checkpoint.opponentPool.length,
+    snapshotAdded, winner: result.winner || null, draw: !!result.draw,
     startKey: result.startKey, setupDiagnostics: result.setupDiagnostics || {},
     searchDepth: result.searchDepth || 0,
     searchTelemetry: result.searchTelemetry || [],
@@ -397,6 +436,10 @@ const summary = {
   drawMeanCandidateFinalScore: checkpoint.totals.drawEvaluationCount
     ? checkpoint.totals.drawEvaluationSum / checkpoint.totals.drawEvaluationCount : 0,
   totals: checkpoint.totals, weights: checkpoint.weights, policyWeightsBySide: checkpoint.policyWeightsBySide,
+  opponentPoolDiagnostics: {
+    size: checkpoint.opponentPool.length,
+    opponents: checkpoint.opponentPool.map(item => ({ label: item.label, weights: item.weights }))
+  },
   policyDiagnosticsBySide: Object.fromEntries(["先手", "後手"].map(side => {
     const values = Object.values(checkpoint.policyWeightsBySide[side] || {});
     return [side, { distinctActionPatterns: values.length, nonZeroActionPatterns: values.filter(value => Math.abs(value) >= 0.5).length,
