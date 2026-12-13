@@ -1,6 +1,10 @@
 name: Server self-play training
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "training-data/start-self-play-20261213.trigger"
   workflow_dispatch:
     inputs:
       game_count:
@@ -53,10 +57,10 @@ jobs:
             gungi-server-training-v2-${{ github.ref_name }}-
       - name: Run resumable multi-game self-play training
         env:
-          GAME_COUNT: ${{ inputs.game_count }}
-          MAX_PLIES: ${{ inputs.max_plies }}
-          CHECKPOINT_EVERY: ${{ inputs.checkpoint_every }}
-          SEARCH_PROFILE: ${{ inputs.search_profile }}
+          GAME_COUNT: ${{ inputs.game_count || '80' }}
+          MAX_PLIES: ${{ inputs.max_plies || '108' }}
+          CHECKPOINT_EVERY: ${{ inputs.checkpoint_every || '1' }}
+          SEARCH_PROFILE: ${{ inputs.search_profile || 'five-second-efficient' }}
           TRAINING_STATE_DIR: .training-state
         run: node scripts/server-training.mjs
       - name: Publish latest training replay
