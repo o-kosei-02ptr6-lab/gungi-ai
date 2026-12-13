@@ -18,14 +18,6 @@ on:
         default: "25"
         type: choice
         options: ["5", "10", "15", "20", "25", "30", "40", "50"]
-  push:
-    branches: [main]
-    paths:
-      - "scripts/autonomous-improvement.mjs"
-      - "scripts/movegen-regression.mjs"
-      - "search-20261108cycle3.js"
-      - "training-worker-20261107a.js"
-      - ".github/workflows/paired-validation.yml"
 
 permissions:
   contents: read
