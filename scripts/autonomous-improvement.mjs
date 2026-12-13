@@ -106,7 +106,7 @@ function writeLog() {
   fs.writeFileSync(path.join(outDir, "cycle-log.json"), JSON.stringify(log, null, 2));
 }
 
-async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySide, pairs = 2) {
+async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySide, pairs = 2, opponent = null) {
   const files = {
     "engine-20261107bb.js": "engine-20261107bb.js",
     "evaluation-20261107be.js": "evaluation-20261107be.js",
@@ -127,7 +127,8 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
   };
   self.importScripts = context.importScripts;
   vm.runInContext(fs.readFileSync(path.join(root, files["training-worker-20261107a.js"]), "utf8"), context);
-  const baseline = Object.fromEntries(["material","hand","position","activity","mobility","threats","exposure","kingSafety","mateNet"].map(key => [key, 1]));
+  const baseline = opponent?.weights || Object.fromEntries(["material","hand","position","activity","mobility","threats","exposure","kingSafety","mateNet"].map(key => [key, 1]));
+  const baselinePolicyWeights = opponent?.policyWeightsBySide || { "先手": {}, "後手": {} };
   const searchOptions = { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 12, maxTTEntries: 60000 };
   const play = (id, candidateSide, seed) => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Paired validation timed out.")), 30 * 60 * 1000);
@@ -139,7 +140,7 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
     self.onmessage({ data: {
       id, candidateWeights, championWeights: baseline,
       candidatePolicyWeights: candidatePolicyWeightsBySide || { "先手": {}, "後手": {} },
-      championPolicyWeights: {}, candidateSide, maxPlies,
+      championPolicyWeights: baselinePolicyWeights, candidateSide, maxPlies,
       searchOptions, championSearchOptions: searchOptions, seed
     }});
   });
@@ -196,7 +197,8 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
   return {
     games: results.length, pairs, results, bySide, actualSideResults,
     scoreRate: Number((results.reduce((sum,x)=>sum+x.score,0)/results.length).toFixed(3)),
-    matchedStartPositions
+    matchedStartPositions,
+    opponentLabel: opponent?.label || "initial-baseline"
   };
 }
 
@@ -220,11 +222,14 @@ if (process.env.VALIDATION_ONLY === "1") {
   }
   const pairs = Math.max(1, Math.min(50, Number(process.env.VALIDATION_PAIRS) || 25));
   regression();
-  const pairedValidation = await runPairedValidation(
-    candidateWeights,
-    checkpoint.policyWeightsBySide || { "先手": {}, "後手": {} },
-    pairs
-  );
+  const candidatePolicy = checkpoint.policyWeightsBySide || { "先手": {}, "後手": {} };
+  const pairedValidation = await runPairedValidation(candidateWeights, candidatePolicy, pairs);
+  const historicalOpponentValidations = [];
+  for (const opponent of (checkpoint.opponentPool || []).filter(item => item.label !== "initial-baseline").slice(-3)) {
+    historicalOpponentValidations.push(await runPairedValidation(
+      candidateWeights, candidatePolicy, Math.min(2, pairs), opponent
+    ));
+  }
   const summary = {
     success: true,
     mode: "validation-only-no-training",
@@ -232,6 +237,7 @@ if (process.env.VALIDATION_ONLY === "1") {
     checkpointUpdatedAt: checkpoint.updatedAt || null,
     pairs,
     ...pairedValidation,
+    historicalOpponentValidations,
     baselineWeights: Object.fromEntries(featureKeys.map(key => [key, 1])),
     promotionDecision: "not-automatic; retain champion pending a larger statistically meaningful validation",
     note: "Candidate checkpoint weights were evaluated against the unchanged baseline. No training or checkpoint mutation was performed."
@@ -341,6 +347,15 @@ const pairedValidation = await runPairedValidation(
   latest?.metrics?.weights || finalReport.weights || {},
   finalReport.policyWeightsBySide || { "先手": {}, "後手": {} }, 2
 );
+const historicalOpponentValidations = [];
+let savedCheckpoint = {};
+try { savedCheckpoint = JSON.parse(fs.readFileSync(path.join(root, ".training-state", "checkpoint.json"), "utf8")); } catch {}
+for (const opponent of (savedCheckpoint.opponentPool || []).filter(item => item.label !== "initial-baseline").slice(-3)) {
+  historicalOpponentValidations.push(await runPairedValidation(
+    latest?.metrics?.weights || finalReport.weights || {},
+    finalReport.policyWeightsBySide || { "先手": {}, "後手": {} }, 2, opponent
+  ));
+}
 fs.writeFileSync(path.join(outDir, "paired-validation.json"), JSON.stringify(pairedValidation, null, 2));
 fs.writeFileSync(path.join(outDir, "final-summary.json"), JSON.stringify({
   success: true,
@@ -348,6 +363,7 @@ fs.writeFileSync(path.join(outDir, "final-summary.json"), JSON.stringify({
   cyclesCompleted: log.length,
   latestMetrics: latest?.metrics || null,
   pairedValidation,
+  historicalOpponentValidations,
   promotionDecision: "not-automatic; retain champion until a larger statistically meaningful paired test confirms improvement",
   note: "Engine source code was not rewritten. TD(lambda), mate-sample and side-specific policy learning were followed by matched-start validation against the unchanged baseline champion."
 }, null, 2));
