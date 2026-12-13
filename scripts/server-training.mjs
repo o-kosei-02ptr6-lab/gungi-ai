@@ -113,6 +113,18 @@ function normalizeWeights(input) {
   }
   return weights;
 }
+function trimOpponentPool(pool) {
+  const valid = (Array.isArray(pool) ? pool : []).filter(item =>
+    item && item.weights && typeof item.weights === "object"
+  ).map(item => ({
+    label: String(item.label || "historical"),
+    weights: normalizeWeights(item.weights),
+    policyWeightsBySide: normalizePolicyWeightsBySide(item.policyWeightsBySide || {})
+  }));
+  const baseline = valid.find(item => item.label === "initial-baseline");
+  const history = valid.filter(item => item.label !== "initial-baseline").slice(-3);
+  return baseline ? [baseline, ...history] : history.slice(-4);
+}
 function readCheckpoint() {
   try {
     const saved = JSON.parse(fs.readFileSync(checkpointPath, "utf8"));
@@ -122,13 +134,7 @@ function readCheckpoint() {
       games: Math.max(0, Number(saved.games) || 0),
       weights: normalizeWeights(saved.weights),
       policyWeightsBySide: normalizePolicyWeightsBySide(saved.policyWeightsBySide || saved.policyWeights),
-      opponentPool: Array.isArray(saved.opponentPool) ? saved.opponentPool
-        .filter(item => item && item.weights && typeof item.weights === "object")
-        .slice(-4).map(item => ({
-          label: String(item.label || "historical"),
-          weights: normalizeWeights(item.weights),
-          policyWeightsBySide: normalizePolicyWeightsBySide(item.policyWeightsBySide || {})
-        })) : [],
+      opponentPool: trimOpponentPool(saved.opponentPool),
       totals: saved.totals && typeof saved.totals === "object" ? saved.totals : {},
       updatedAt: saved.updatedAt || null
     };
@@ -191,7 +197,7 @@ function saveCheckpoint(checkpoint) {
     format: "gungi-server-training-checkpoint", version: 2,
     games: checkpoint.games, weights: checkpoint.weights,
     policyWeightsBySide: checkpoint.policyWeightsBySide || { "先手": {}, "後手": {} },
-    opponentPool: Array.isArray(checkpoint.opponentPool) ? checkpoint.opponentPool.slice(-4) : [],
+    opponentPool: trimOpponentPool(checkpoint.opponentPool),
     totals: checkpoint.totals,
     updatedAt: new Date().toISOString()
   }, null, 2));
@@ -225,7 +231,7 @@ if (!checkpoint.opponentPool.some(item => item.label === "initial-baseline")) {
     policyWeightsBySide: { "先手": {}, "後手": {} }
   });
 }
-checkpoint.opponentPool = checkpoint.opponentPool.slice(-4);
+checkpoint.opponentPool = trimOpponentPool(checkpoint.opponentPool);
 const runResults = [];
 const runStartedAt = new Date().toISOString();
 console.log(JSON.stringify({
@@ -272,7 +278,7 @@ for (let index = 0; index < gamesRequested; index++) {
         "後手": { ...(checkpoint.policyWeightsBySide["後手"] || {}) }
       }
     });
-    checkpoint.opponentPool = checkpoint.opponentPool.slice(-4);
+    checkpoint.opponentPool = trimOpponentPool(checkpoint.opponentPool);
     snapshotAdded = true;
   }
   const totals = checkpoint.totals;
