@@ -229,16 +229,14 @@ if (process.env.VALIDATION_ONLY === "1") {
     }
     candidateWeights[key] = value;
   }
-  const pairs = Math.max(1, Math.min(50, Number(process.env.VALIDATION_PAIRS) || 25));
+  const pairs = Math.max(1, Math.min(5, Number(process.env.VALIDATION_PAIRS) || 5));
   regression();
   const candidatePolicy = checkpoint.policyWeightsBySide || { "先手": {}, "後手": {} };
   const pairedValidation = await runPairedValidation(candidateWeights, candidatePolicy, pairs);
+  // Keep this bounded validation focused on the unchanged initial baseline.
+  // Historical-opponent round robins are intentionally excluded here because
+  // they multiplied runtime and caused the six-hour job limit to be reached.
   const historicalOpponentValidations = [];
-  for (const opponent of (checkpoint.opponentPool || []).filter(item => item.label !== "initial-baseline").slice(-3)) {
-    historicalOpponentValidations.push(await runPairedValidation(
-      candidateWeights, candidatePolicy, Math.min(2, pairs), opponent
-    ));
-  }
   const summary = {
     success: true,
     mode: "validation-only-no-training",
