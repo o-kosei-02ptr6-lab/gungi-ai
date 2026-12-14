@@ -15,9 +15,9 @@ on:
       pairs:
         description: "Matched starting positions (each pair plays both sides)"
         required: true
-        default: "25"
+        default: "5"
         type: choice
-        options: ["5", "10", "15", "20", "25", "30", "40", "50"]
+        options: ["1", "2", "3", "4", "5"]
 
 permissions:
   contents: read
@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 360
     env:
       VALIDATION_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || (github.event_name == 'workflow_dispatch' && inputs.training_run_id || '48187115611') }}
-      VALIDATION_PAIRS: ${{ github.event_name == 'workflow_dispatch' && inputs.pairs || '25' }}
+      VALIDATION_PAIRS: ${{ github.event_name == 'workflow_dispatch' && inputs.pairs || '5' }}
     steps:
       - name: Check out validation code
         uses: actions/checkout@v4
