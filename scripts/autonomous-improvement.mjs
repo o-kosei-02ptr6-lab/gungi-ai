@@ -155,7 +155,8 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
   });
   const results = [];
   for (let pair = 0; pair < pairs; pair++) {
-    const seed = 900001 + pair * 104729;
+    const seedBase = Math.max(1, Number(process.env.VALIDATION_SEED_BASE) || 900001);
+    const seed = seedBase + pair * 104729;
     for (const candidateSide of ["先手", "後手"]) {
       const result = await play("paired-validation-" + pair + "-" + candidateSide, candidateSide, seed);
       results.push({
@@ -229,7 +230,7 @@ if (process.env.VALIDATION_ONLY === "1") {
     }
     candidateWeights[key] = value;
   }
-  const pairs = Math.max(1, Math.min(5, Number(process.env.VALIDATION_PAIRS) || 5));
+  const pairs = Math.max(1, Math.min(25, Number(process.env.VALIDATION_PAIRS) || 25));
   regression();
   const candidatePolicy = checkpoint.policyWeightsBySide || { "先手": {}, "後手": {} };
   const pairedValidation = await runPairedValidation(candidateWeights, candidatePolicy, pairs);
@@ -243,6 +244,7 @@ if (process.env.VALIDATION_ONLY === "1") {
     candidateCheckpointGames: Number(checkpoint.games),
     checkpointUpdatedAt: checkpoint.updatedAt || null,
     pairs,
+    seedBase: Math.max(1, Number(process.env.VALIDATION_SEED_BASE) || 900001),
     ...pairedValidation,
     historicalOpponentValidations,
     baselineWeights: Object.fromEntries(featureKeys.map(key => [key, 1])),
