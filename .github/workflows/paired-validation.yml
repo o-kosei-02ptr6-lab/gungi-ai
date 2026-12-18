@@ -19,9 +19,14 @@ on:
       pairs:
         description: "Matched starting positions (each pair plays both sides)"
         required: true
-        default: "5"
+        default: "25"
         type: choice
-        options: ["1", "2", "3", "4", "5"]
+        options: ["5", "10", "15", "20", "25"]
+      seed_base:
+        description: "Seed base for a fresh independent batch"
+        required: false
+        default: "1900001"
+        type: string
 
 permissions:
   contents: read
@@ -38,7 +43,8 @@ jobs:
     timeout-minutes: 360
     env:
       VALIDATION_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || (github.event_name == 'workflow_dispatch' && inputs.training_run_id || '49413539256') }}
-      VALIDATION_PAIRS: ${{ github.event_name == 'workflow_dispatch' && inputs.pairs || '5' }}
+      VALIDATION_PAIRS: ${{ github.event_name == 'workflow_dispatch' && inputs.pairs || '25' }}
+      VALIDATION_SEED_BASE: ${{ github.event_name == 'workflow_dispatch' && inputs.seed_base || '1900001' }}
     steps:
       - name: Check out validation code
         uses: actions/checkout@v4
