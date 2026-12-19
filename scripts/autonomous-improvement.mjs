@@ -138,7 +138,7 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
   vm.runInContext(fs.readFileSync(path.join(root, files["training-worker-20261107a.js"]), "utf8"), context);
   const baseline = opponent?.weights || Object.fromEntries(["material","hand","position","activity","mobility","threats","exposure","kingSafety","mateNet"].map(key => [key, 1]));
   const baselinePolicyWeights = opponent?.policyWeightsBySide || { "先手": {}, "後手": {} };
-  const searchOptions = { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 12, maxTTEntries: 60000 };
+  const searchOptions = { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 8, maxTTEntries: 60000 };
   const play = (id, candidateSide, seed) => new Promise((resolve, reject) => {
     const timeout = setTimeout(() => reject(new Error("Paired validation timed out.")), 30 * 60 * 1000);
     self.postMessage = message => {
