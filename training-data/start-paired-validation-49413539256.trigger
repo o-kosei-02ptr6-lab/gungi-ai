@@ -1,1 +1,1 @@
-Validate training run 49413539256 against unchanged initial baseline using 25 matched starting positions (50 games), fresh seed base 1900001, no additional training.
+Second independent validation batch for training run 49413539256: 25 matched starting positions (50 games), fresh seed base 2900001, unchanged initial baseline, no additional training. Combine with prior 50-game batch for 100-game assessment.
