@@ -25,7 +25,7 @@ on:
       seed_base:
         description: "Seed base for a fresh independent batch"
         required: false
-        default: "1900001"
+        default: "2900001"
         type: string
 
 permissions:
@@ -44,7 +44,7 @@ jobs:
     env:
       VALIDATION_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || (github.event_name == 'workflow_dispatch' && inputs.training_run_id || '49413539256') }}
       VALIDATION_PAIRS: ${{ github.event_name == 'workflow_dispatch' && inputs.pairs || '25' }}
-      VALIDATION_SEED_BASE: ${{ github.event_name == 'workflow_dispatch' && inputs.seed_base || '1900001' }}
+      VALIDATION_SEED_BASE: ${{ github.event_name == 'workflow_dispatch' && inputs.seed_base || '2900001' }}
     steps:
       - name: Check out validation code
         uses: actions/checkout@v4
