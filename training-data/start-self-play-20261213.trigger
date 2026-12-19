@@ -1,3 +1,5 @@
 Self-play training run after paired opponent/side scheduling fix and syntax correction (2026-12-14). Defaults: 80 games, 108 plies, checkpoint every game, five-second-efficient search.
 Validation retry trigger: bounded 5 matched pairs (10 games), baseline-only, no historical-opponent extension. Updated 2026-12-15.
 New training request (2026-12-19): run 80 self-play games, max 108 plies, checkpoint every game, five-second-efficient search. Train first; do not run validation before this training batch.
+
+New training request (2026-12-20): continue 80 self-play games, max 108 plies, checkpoint every game, five-second-efficient search (8 deployment candidates). Keep validation changes limited to matching this deployment-candidate setting; do not start validation before training.
