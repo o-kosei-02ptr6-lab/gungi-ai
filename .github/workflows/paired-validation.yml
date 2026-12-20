@@ -44,7 +44,7 @@ jobs:
     env:
       VALIDATION_RUN_ID: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.id || (github.event_name == 'workflow_dispatch' && inputs.training_run_id || '50512086433') }}
       VALIDATION_PAIRS: ${{ github.event_name == 'workflow_dispatch' && inputs.pairs || '10' }}
-      VALIDATION_SEED_BASE: ${{ github.event_name == 'workflow_dispatch' && inputs.seed_base || '2900001' }}
+      VALIDATION_SEED_BASE: ${{ github.event_name == 'workflow_dispatch' && inputs.seed_base || '2900041' }}
     steps:
       - name: Check out validation code
         uses: actions/checkout@v4
