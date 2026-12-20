@@ -1,1 +1,1 @@
-Second independent validation batch for training run 49413539256: 25 matched starting positions (50 games), fresh seed base 2900001, unchanged initial baseline, no additional training. Combine with prior 50-game batch for 100-game assessment.
+Validate successful training run 50512086433: 10 matched starting positions (20 games), fresh independent seed base 2900021, unchanged initial baseline, no additional training. Use candidate checkpoint from the training artifact.\n
