@@ -3,3 +3,6 @@ Validation retry trigger: bounded 5 matched pairs (10 games), baseline-only, no 
 New training request (2026-12-19): run 80 self-play games, max 108 plies, checkpoint every game, five-second-efficient search. Train first; do not run validation before this training batch.
 
 New training request (2026-12-20): continue 80 self-play games, max 108 plies, checkpoint every game, five-second-efficient search (8 deployment candidates). Keep validation changes limited to matching this deployment-candidate setting; do not start validation before training.
+
+
+New training request (2026-12-22): run 80 self-play games with max 108 plies, checkpoint every game, five-second-efficient profile. Candidate and opponent search budgets are now aligned to the paired-validation profile. Do not start validation before this training batch.
