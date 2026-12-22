@@ -211,7 +211,7 @@ function playGame(id, candidateWeights, championWeights, candidatePolicyWeights,
       if (message && message.ok) resolve(message.result);
       else reject(new Error(message && message.error || "Training worker returned no result."));
     };
-    self.onmessage({ data: { id, candidateWeights, championWeights, candidatePolicyWeights, championPolicyWeights, candidateSide, maxPlies, seed, searchOptions } });
+    self.onmessage({ data: { id, candidateWeights, championWeights, candidatePolicyWeights, championPolicyWeights, candidateSide, maxPlies, seed, searchOptions, championSearchOptions: searchOptions } });
   });
 }
 
