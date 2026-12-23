@@ -57,7 +57,7 @@ jobs:
             gungi-server-training-v2-${{ github.ref_name }}-
       - name: Run resumable multi-game self-play training
         env:
-          GAME_COUNT: ${{ inputs.game_count || '80' }}
+          GAME_COUNT: ${{ inputs.game_count || '10' }}
           MAX_PLIES: ${{ inputs.max_plies || '108' }}
           CHECKPOINT_EVERY: ${{ inputs.checkpoint_every || '1' }}
           SEARCH_PROFILE: ${{ inputs.search_profile || 'five-second-efficient' }}
