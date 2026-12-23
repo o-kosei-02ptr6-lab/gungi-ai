@@ -6,3 +6,5 @@ New training request (2026-12-20): continue 80 self-play games, max 108 plies, c
 
 
 New training request (2026-12-22): run 80 self-play games with max 108 plies, checkpoint every game, five-second-efficient profile. Candidate and opponent search budgets are now aligned to the paired-validation profile. Do not start validation before this training batch.
+
+New training request (2026-12-23): resume self-play training in a bounded 10-game batch, max 108 plies, checkpoint every game, five-second-efficient profile; keep candidate/opponent search budgets matched. Training only; no validation before learning.
