@@ -10,3 +10,4 @@ New training request (2026-12-22): run 80 self-play games with max 108 plies, ch
 New training request (2026-12-23): resume self-play training in a bounded 10-game batch, max 108 plies, checkpoint every game, five-second-efficient profile; keep candidate/opponent search budgets matched. Training only; no validation before learning.
 
 Start 40-game self-play training batch with completed depth-1 search iteration (minimumDepth=1), max 108 plies, checkpoint every game, five-second-efficient matched search budgets. Training only; no validation before learning.
+Request 40-game training after preserving legal-move diagnostics; 2026-12-24T23:35:00+09:00
