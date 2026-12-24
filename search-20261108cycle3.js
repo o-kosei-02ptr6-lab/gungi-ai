@@ -476,9 +476,21 @@
   // 「取り合いの途中」で評価を止める水平線効果を軽減する。
   function generateCaptureActions(state, side, memo = null) {
     const actions = [];
-    const legalCaptures = E.generateLegalCaptures
-      ? E.generateLegalCaptures(state, side)
-      : legalMovesMemo(state, side, memo);
+    // Evaluation often requests the complete legal-move list immediately before
+    // quiescence. Reuse that exact immutable list and filter captures instead of
+    // invoking a second independent legal-capture generator for the same state.
+    const cachedMoves = memo && memo.legalMoves.get(state);
+    const cachedSideMoves = cachedMoves && cachedMoves.get(side);
+    let legalCaptures;
+    if (cachedSideMoves) {
+      memo.captureMoveCacheHits += 1;
+      legalCaptures = cachedSideMoves;
+    } else {
+      if (memo) memo.captureMoveCacheMisses += 1;
+      legalCaptures = E.generateLegalCaptures
+        ? E.generateLegalCaptures(state, side)
+        : legalMovesMemo(state, side, memo);
+    }
     for (const move of legalCaptures) {
       const target = state.board[move.to.row][move.to.col];
       if (!target.length || target[target.length - 1].side === side) continue;
@@ -554,7 +566,7 @@
             generationMs: 0, orderingMs: 0, evaluationMs: 0,
             checkMs: 0, applyMs: 0 }
         };
-        const memo = { checks: new WeakMap(), evaluations: new WeakMap(), legalMoves: new WeakMap(), checkHits: 0, evaluationHits: 0, legalMoveHits: 0 };
+        const memo = { checks: new WeakMap(), evaluations: new WeakMap(), legalMoves: new WeakMap(), checkHits: 0, evaluationHits: 0, legalMoveHits: 0, captureMoveCacheHits: 0, captureMoveCacheMisses: 0 };
         // Killer moves and history scores improve ordering of quiet moves.
         // They are local to one search and never alter legal move generation.
         const killers = new Map();
