@@ -40,7 +40,7 @@ const searchProfile = ["five-second", "five-second-efficient", "deep"].includes(
 const searchOptions = searchProfile === "five-second"
   ? { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 12, maxTTEntries: 60000 }
   : searchProfile === "five-second-efficient"
-    ? { maxDepth: 8, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 8, maxTTEntries: 60000 }
+    ? { maxDepth: 8, minimumDepth: 1, timeMs: 5200, maxNodes: 60000, maxDeployCandidates: 8, maxTTEntries: 60000 }
     : searchProfile === "deep"
       ? { maxDepth: 8, minimumDepth: 4, timeMs: 1800, maxNodes: 5000, maxDeployCandidates: 8, maxTTEntries: 30000 }
       : {};
