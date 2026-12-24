@@ -307,6 +307,7 @@ for (let index = 0; index < gamesRequested; index++) {
     game: checkpoint.games, trainingPairId, candidateSide, opponent: opponent.label, opponentPoolSize: checkpoint.opponentPool.length,
     snapshotAdded, winner: result.winner || null, draw: !!result.draw,
     startKey: result.startKey, setupDiagnostics: result.setupDiagnostics || {},
+    legalMoveDiagnostics: result.legalMoveDiagnostics || null,
     searchDepth: result.searchDepth || 0,
     searchTelemetry: result.searchTelemetry || [],
     endReason: result.endReason || (result.winner ? "marshal-captured" : "max-plies"),
