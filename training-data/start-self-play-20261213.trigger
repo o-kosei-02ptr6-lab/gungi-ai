@@ -11,3 +11,4 @@ New training request (2026-12-23): resume self-play training in a bounded 10-gam
 
 Start 40-game self-play training batch with completed depth-1 search iteration (minimumDepth=1), max 108 plies, checkpoint every game, five-second-efficient matched search budgets. Training only; no validation before learning.
 Request 40-game training after preserving legal-move diagnostics; 2026-12-24T23:35:00+09:00
+Start 40-game self-play batch using cached legal-move reuse in quiescence; max 108 plies, checkpoint every game, five-second-efficient profile. Learning first; no validation until training completes. 2026-12-25T07:54+09:00
