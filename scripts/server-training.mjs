@@ -454,6 +454,9 @@ const summary = {
         meanPositionEvaluationCacheHits:Number(average("positionEvaluationCacheHits").toFixed(2)),
         totalLegalMoveCacheHits:all.reduce((sum,item)=>sum+(Number(item.legalMoveCacheHits)||0),0),
         meanLegalMoveCacheHits:Number(average("legalMoveCacheHits").toFixed(2)),
+        totalCaptureMoveCacheHits:all.reduce((sum,item)=>sum+(Number(item.captureMoveCacheHits)||0),0),
+        totalCaptureMoveCacheMisses:all.reduce((sum,item)=>sum+(Number(item.captureMoveCacheMisses)||0),0),
+        captureMoveCacheReuseRate:(()=>{const hits=all.reduce((sum,item)=>sum+(Number(item.captureMoveCacheHits)||0),0);const misses=all.reduce((sum,item)=>sum+(Number(item.captureMoveCacheMisses)||0),0);return hits+misses?Number((hits/(hits+misses)).toFixed(4)):0;})(),
         cacheHitSearches:all.filter(item=>(Number(item.checkCacheHits)||0)+(Number(item.evaluationCacheHits)||0)+(Number(item.positionEvaluationCacheHits)||0)>0).length,
         bySide:["先手","後手"].reduce((out,side)=>{
           const subset=all.filter(item=>item.side===side);
