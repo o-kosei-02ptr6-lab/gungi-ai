@@ -240,6 +240,8 @@
         evaluationKeyBuildMs:result.evaluationKeyBuildMs||0,
         evaluationComputeMs:result.evaluationComputeMs||0,
         legalMoveCacheHits:result.legalMoveCacheHits||0,
+        captureMoveCacheHits:result.captureMoveCacheHits||0,
+        captureMoveCacheMisses:result.captureMoveCacheMisses||0,
         elapsedMs:result.elapsedMs||0,score:Number.isFinite(result.score)?result.score:null,
         selectedMove:describeSearchAction(result.bestMove,selectedPiece),
         rootCandidateSource:result.rootCandidateSource||((result.rootCandidates||[]).length?"search":"none"),
