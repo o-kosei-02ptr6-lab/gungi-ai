@@ -14,3 +14,5 @@ Request 40-game training after preserving legal-move diagnostics; 2026-12-24T23:
 Start 40-game self-play batch using cached legal-move reuse in quiescence; max 108 plies, checkpoint every game, five-second-efficient profile. Learning first; no validation until training completes. 2026-12-25T07:54+09:00
 
 Add end-to-end capture-move cache hit/miss telemetry and aggregate reuse rate; run 40 self-play games after regression checks. 2026-12-28
+
+Start 40-game self-play training with contextual two-move continuation policy keys. Preserve checkpoints, 108-ply cap, five-second-efficient matched search; no MCTS and no champion promotion without independent validation. 2026-12-29
