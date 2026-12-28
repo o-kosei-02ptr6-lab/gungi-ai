@@ -117,10 +117,31 @@
     return "M:" + action.from.row + ":" + action.from.col + ":" + action.to.row + ":" + action.to.col + ":" + action.landingMode;
   }
 
-  // Generalized, side-relative action features shared by policy training and search.
+  // Encode the last two actual moves as a compact context, so policy learning
+  // can distinguish a useful continuation from the same move in an unrelated
+  // position. Coordinates are side-relative and coarsened to keep the table small.
+  function recentMoveContext(state) {
+    const history = state.history || [];
+    const parts = [];
+    for (let i = Math.max(0, history.length - 8); i < history.length && parts.length < 2; i++) {
+      const entry = history[i];
+      if (!entry || entry.type !== "move" || !entry.piece || !entry.from || !entry.to) continue;
+      const mover = entry.piece.side;
+      const dr = entry.to.row - entry.from.row, dc = entry.to.col - entry.from.col;
+      const forward = mover === "先手" ? -dr : dr;
+      const dir = forward > 0 ? (dc === 0 ? "F" : "FD") : forward < 0 ? (dc === 0 ? "B" : "BD") : "L";
+      const band = Math.min(2, Math.floor((Math.abs(entry.to.row - 4) + Math.abs(entry.to.col - 4)) / 3));
+      parts.push((mover === state.turn ? "S" : "O") + entry.piece.name + dir + band + (entry.landingMode === "tsuke" ? "T" : "C"));
+    }
+    return parts.length ? parts.join(">") : "START";
+  }
+
+  // Generalized, side-relative action features plus recent move context.
+  // The resulting key represents a short concrete continuation pattern.
   function policyActionKey(state, action) {
     if (!state || !action) return "";
     const side = state.turn;
+    let base;
     if (action.type === "deploy") {
       const piece = (state.hands[side] || []).find(item => item.id === action.pieceId);
       if (!piece) return "";
@@ -128,18 +149,20 @@
       const centerDistance = Math.abs(action.col - 4);
       const centerBand = centerDistance <= 1 ? 0 : centerDistance <= 3 ? 1 : 2;
       const stackLevel = Math.min(2, (state.board[action.row] && state.board[action.row][action.col] || []).length);
-      return ["D", piece.name, Math.min(2, Math.floor(advance / 3)), centerBand, stackLevel].join("|");
+      base = ["D", piece.name, Math.min(2, Math.floor(advance / 3)), centerBand, stackLevel].join("|");
+    } else {
+      const fromStack = state.board[action.from.row] && state.board[action.from.row][action.from.col];
+      const piece = fromStack && fromStack[fromStack.length - 1];
+      if (!piece) return "";
+      const dr = action.to.row - action.from.row;
+      const dc = action.to.col - action.from.col;
+      const forward = side === "先手" ? -dr : dr;
+      const direction = forward > 0 ? (dc === 0 ? "F" : "FD")
+        : forward < 0 ? (dc === 0 ? "B" : "BD") : "L";
+      const target = state.board[action.to.row] && state.board[action.to.row][action.to.col] || [];
+      base = ["M", piece.name, direction, Math.min(2, target.length), action.landingMode || "capture"].join("|");
     }
-    const fromStack = state.board[action.from.row] && state.board[action.from.row][action.from.col];
-    const piece = fromStack && fromStack[fromStack.length - 1];
-    if (!piece) return "";
-    const dr = action.to.row - action.from.row;
-    const dc = action.to.col - action.from.col;
-    const forward = side === "先手" ? -dr : dr;
-    const direction = forward > 0 ? (dc === 0 ? "F" : "FD")
-      : forward < 0 ? (dc === 0 ? "B" : "BD") : "L";
-    const target = state.board[action.to.row] && state.board[action.to.row][action.to.col] || [];
-    return ["M", piece.name, direction, Math.min(2, target.length), action.landingMode || "capture"].join("|");
+    return base + "|CTX|" + recentMoveContext(state);
   }
 
   // 同じ盤面に戻る循環や、同じ駒を短い間隔で往復させる手を抑える。
