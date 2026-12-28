@@ -927,6 +927,8 @@
           evaluationComputeMs: AI.getEvaluationCacheStats
             ? AI.getEvaluationCacheStats().computeMs - (evaluationCacheStart.computeMs || 0) : 0,
           legalMoveCacheHits: memo.legalMoveHits,
+          captureMoveCacheHits: memo.captureMoveCacheHits,
+          captureMoveCacheMisses: memo.captureMoveCacheMisses,
           elapsedMs: Math.round(now() - started),
           rootCandidates,
           rootCandidateSource
