@@ -24,13 +24,32 @@ const policyFixture=self.GungiEngine.createGameState();
 const policyPawn=policyFixture.hands["先手"].find(piece=>piece.name==="兵");
 assert.equal(search.getPolicyActionKey(policyFixture,{
   type:"deploy",pieceId:policyPawn.id,row:5,col:4
-}),"D|兵|1|0|0",
+}),"D|兵|1|0|0|CTX|START",
   "deployment policy keys should encode piece, relative advance, centrality, and stack level");
 policyFixture.board[6][4].push(self.GungiEngine.createPiece("兵","先手","policy-pawn"));
 assert.equal(search.getPolicyActionKey(policyFixture,{
   type:"move",pieceId:"policy-pawn",from:{row:6,col:4},to:{row:5,col:4},landingMode:"capture"
-}),"M|兵|F|0|capture",
+}),"M|兵|F|0|capture|CTX|START",
   "move policy keys should encode piece, side-relative direction, target level, and landing mode");
+
+// Identical next moves after different recent move sequences must receive
+// different policy keys, while cloned history must remain deterministic.
+const sequenceStateA={...policyFixture,history:[{
+  type:"move",piece:{id:"old-a",name:"槍",side:"先手"},
+  from:{row:7,col:4},to:{row:5,col:4},landingMode:"capture"
+}]};
+const sequenceStateB={...policyFixture,history:[{
+  type:"move",piece:{id:"old-b",name:"弓",side:"後手"},
+  from:{row:1,col:3},to:{row:2,col:3},landingMode:"tsuke"
+}]};
+const nextAction={type:"move",pieceId:"policy-pawn",from:{row:6,col:4},to:{row:5,col:4},landingMode:"capture"};
+const sequenceKeyA=search.getPolicyActionKey(sequenceStateA,nextAction);
+const sequenceKeyB=search.getPolicyActionKey(sequenceStateB,nextAction);
+assert.notEqual(sequenceKeyA,sequenceKeyB,
+  "the same next move after different recent move sequences must have distinct policy keys");
+assert.equal(sequenceKeyA,search.getPolicyActionKey({...sequenceStateA,history:sequenceStateA.history.map(x=>({...x,piece:{...x.piece},from:{...x.from},to:{...x.to}}))}),
+  "identical recent move sequences must produce stable policy keys");
+
 
 // A cloned but position-identical state should reuse the exact evaluation.
 const cacheProbe=self.GungiEngine.createGameState();
