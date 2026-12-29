@@ -47,8 +47,9 @@ const sequenceKeyA=search.getPolicyActionKey(sequenceStateA,nextAction);
 const sequenceKeyB=search.getPolicyActionKey(sequenceStateB,nextAction);
 assert.notEqual(sequenceKeyA,sequenceKeyB,
   "the same next move after different recent move sequences must have distinct policy keys");
-assert.equal(sequenceKeyA,search.getPolicyActionKey({...sequenceStateA,history:sequenceStateA.history.map(x=>({...x,piece:{...x.piece},from:{...x.from},to:{...x.to}}))}),
-  "identical recent move sequences must produce stable policy keys");
+const clonedSequenceState=JSON.parse(JSON.stringify(sequenceStateA));
+assert.equal(sequenceKeyA,search.getPolicyActionKey(clonedSequenceState,nextAction),
+  "JSON-cloned identical recent move sequences must produce stable policy keys");
 
 
 // A cloned but position-identical state should reuse the exact evaluation.
