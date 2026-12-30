@@ -16,3 +16,5 @@ Start 40-game self-play batch using cached legal-move reuse in quiescence; max 1
 Add end-to-end capture-move cache hit/miss telemetry and aggregate reuse rate; run 40 self-play games after regression checks. 2026-12-28
 
 Start 40-game self-play training with contextual two-move continuation policy keys. Preserve checkpoints, 108-ply cap, five-second-efficient matched search; no MCTS and no champion promotion without independent validation. 2026-12-29
+
+Start next 40-game self-play batch after contextual policy regression passes. Resume checkpoint, max 108 plies, checkpoint every game, five-second-efficient profile (5.2s, 8 deployment candidates), matched opponent budget. Training only; no MCTS, no auto-promotion. 2026-12-30
