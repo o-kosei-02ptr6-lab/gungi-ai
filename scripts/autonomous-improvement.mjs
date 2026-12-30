@@ -288,7 +288,7 @@ for (let cycle = 1; cycle <= cycles; cycle++) {
         GAME_COUNT: String(games),
         MAX_PLIES: String(maxPlies),
         CHECKPOINT_EVERY: "1",
-        SEARCH_PROFILE: process.env.AUTO_SEARCH_PROFILE === "five-second" ? "five-second" : process.env.AUTO_SEARCH_PROFILE === "deep" ? "deep" : "standard",
+        SEARCH_PROFILE: process.env.AUTO_SEARCH_PROFILE === "five-second" || process.env.AUTO_SEARCH_PROFILE === "five-second-efficient" ? "five-second-efficient" : process.env.AUTO_SEARCH_PROFILE === "deep" ? "deep" : "standard",
         TRAINING_STATE_DIR: ".training-state"
       }
     });
