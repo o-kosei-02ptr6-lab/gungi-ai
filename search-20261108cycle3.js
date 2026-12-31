@@ -120,7 +120,12 @@
   // Encode the last two actual moves as a compact context, so policy learning
   // can distinguish a useful continuation from the same move in an unrelated
   // position. Coordinates are side-relative and coarsened to keep the table small.
+  // The same immutable position is scored against many candidate actions.
+  // Cache its short history signature once instead of rescanning history per action.
+  const recentMoveContexts = new WeakMap();
   function recentMoveContext(state) {
+    const cached = recentMoveContexts.get(state);
+    if (cached !== undefined) return cached;
     const history = state.history || [];
     const parts = [];
     for (let i = Math.max(0, history.length - 8); i < history.length && parts.length < 2; i++) {
@@ -133,7 +138,9 @@
       const band = Math.min(2, Math.floor((Math.abs(entry.to.row - 4) + Math.abs(entry.to.col - 4)) / 3));
       parts.push((mover === state.turn ? "S" : "O") + entry.piece.name + dir + band + (entry.landingMode === "tsuke" ? "T" : "C"));
     }
-    return parts.length ? parts.join(">") : "START";
+    const context = parts.length ? parts.join(">") : "START";
+    recentMoveContexts.set(state, context);
+    return context;
   }
 
   // Generalized, side-relative action features plus recent move context.
