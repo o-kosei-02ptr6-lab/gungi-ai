@@ -1,1 +1,1 @@
-Validate successful training run 50512086433: 10 matched starting positions (20 games), fresh independent seed base 2900041, unchanged initial baseline, no additional training. Use candidate checkpoint from the training artifact.
+Validate successful training run 52881981303: 25 matched starting positions (50 games), fresh independent seed base 29012031, unchanged champion baseline, no additional training. Use candidate checkpoint from the training artifact.
