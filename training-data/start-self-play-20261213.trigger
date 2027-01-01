@@ -20,3 +20,5 @@ Start 40-game self-play training with contextual two-move continuation policy ke
 Start next 40-game self-play batch after contextual policy regression passes. Resume checkpoint, max 108 plies, checkpoint every game, five-second-efficient profile (5.2s, 8 deployment candidates), matched opponent budget. Training only; no MCTS, no auto-promotion. 2026-12-30
 
 Start 40-game self-play after memoizing immutable recent-move context used by action ordering; preserve 5.2s budget, 8 deployment candidates, 108-ply cap, per-game checkpoints, and matched candidate/opponent settings. Training only; no MCTS and no automatic champion promotion. 2026-12-31
+
+Start 40-game self-play batch after correcting recent-move context to use the two most recent actual moves in chronological order (CTX2). Resume checkpoint; 108-ply cap, checkpoint every game, five-second-efficient profile (5.2s, 8 deployment candidates), matched candidate/opponent budgets. Training only; no MCTS and no automatic champion promotion. 2027-01-01
