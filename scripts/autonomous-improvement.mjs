@@ -173,6 +173,19 @@ async function runPairedValidation(candidateWeights, candidatePolicyWeightsBySid
           ply: item.ply, side: item.side, inCheck: !!item.inCheck,
           completedDepth: item.completedDepth, stopReason: item.stopReason,
           score: item.score, selectedMove: item.selectedMove,
+          nodes: item.nodes, quiescenceNodes: item.quiescenceNodes,
+          rootActionCount: item.rootActionCount, cutoffs: item.cutoffs,
+          transpositionHits: item.transpositionHits,
+          checkCacheHits: item.checkCacheHits,
+          evaluationCacheHits: item.evaluationCacheHits,
+          positionEvaluationCacheHits: item.positionEvaluationCacheHits,
+          positionEvaluationCacheMisses: item.positionEvaluationCacheMisses,
+          legalMoveCacheHits: item.legalMoveCacheHits,
+          captureMoveCacheHits: item.captureMoveCacheHits,
+          captureMoveCacheMisses: item.captureMoveCacheMisses,
+          elapsedMs: item.elapsedMs,
+          quiescenceDiagnostics: item.quiescenceDiagnostics || {},
+          iterations: item.iterations || [],
           rootCandidates: (item.rootCandidates || []).slice(0, 5)
         }))
       });
