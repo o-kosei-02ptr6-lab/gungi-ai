@@ -128,7 +128,9 @@
     if (cached !== undefined) return cached;
     const history = state.history || [];
     const parts = [];
-    for (let i = Math.max(0, history.length - 8); i < history.length && parts.length < 2; i++) {
+    // Walk backward so these are the two most recent actual moves, not the
+    // first two moves found in the last eight mixed history records.
+    for (let i = history.length - 1; i >= Math.max(0, history.length - 8) && parts.length < 2; i--) {
       const entry = history[i];
       if (!entry || entry.type !== "move" || !entry.piece || !entry.from || !entry.to) continue;
       const mover = entry.piece.side;
@@ -138,6 +140,7 @@
       const band = Math.min(2, Math.floor((Math.abs(entry.to.row - 4) + Math.abs(entry.to.col - 4)) / 3));
       parts.push((mover === state.turn ? "S" : "O") + entry.piece.name + dir + band + (entry.landingMode === "tsuke" ? "T" : "C"));
     }
+    parts.reverse();
     const context = parts.length ? parts.join(">") : "START";
     recentMoveContexts.set(state, context);
     return context;
@@ -169,7 +172,7 @@
       const target = state.board[action.to.row] && state.board[action.to.row][action.to.col] || [];
       base = ["M", piece.name, direction, Math.min(2, target.length), action.landingMode || "capture"].join("|");
     }
-    return base + "|CTX|" + recentMoveContext(state);
+    return base + "|CTX2|" + recentMoveContext(state);
   }
 
   // 同じ盤面に戻る循環や、同じ駒を短い間隔で往復させる手を抑える。
