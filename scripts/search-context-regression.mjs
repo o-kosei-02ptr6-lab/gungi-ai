@@ -24,12 +24,12 @@ const policyFixture=self.GungiEngine.createGameState();
 const policyPawn=policyFixture.hands["先手"].find(piece=>piece.name==="兵");
 assert.equal(search.getPolicyActionKey(policyFixture,{
   type:"deploy",pieceId:policyPawn.id,row:5,col:4
-}),"D|兵|1|0|0|CTX|START",
+}),"D|兵|1|0|0|CTX2|START",
   "deployment policy keys should encode piece, relative advance, centrality, and stack level");
 policyFixture.board[6][4].push(self.GungiEngine.createPiece("兵","先手","policy-pawn"));
 assert.equal(search.getPolicyActionKey(policyFixture,{
   type:"move",pieceId:"policy-pawn",from:{row:6,col:4},to:{row:5,col:4},landingMode:"capture"
-}),"M|兵|F|0|capture|CTX|START",
+}),"M|兵|F|0|capture|CTX2|START",
   "move policy keys should encode piece, side-relative direction, target level, and landing mode");
 
 // Identical next moves after different recent move sequences must receive
@@ -47,6 +47,21 @@ const sequenceKeyA=search.getPolicyActionKey(sequenceStateA,nextAction);
 const sequenceKeyB=search.getPolicyActionKey(sequenceStateB,nextAction);
 assert.notEqual(sequenceKeyA,sequenceKeyB,
   "the same next move after different recent move sequences must have distinct policy keys");
+
+const recentSequenceState={...policyFixture,history:[
+  {type:"move",piece:{id:"old-1",name:"旧兵",side:"先手"},from:{row:7,col:4},to:{row:6,col:4},landingMode:"capture"},
+  {type:"deploy",piece:{id:"d-1",name:"兵",side:"後手"},row:2,col:2},
+  {type:"move",piece:{id:"old-2",name:"槍",side:"後手"},from:{row:1,col:3},to:{row:2,col:3},landingMode:"capture"},
+  {type:"deploy",piece:{id:"d-2",name:"兵",side:"先手"},row:6,col:2},
+  {type:"move",piece:{id:"recent-1",name:"弓",side:"先手"},from:{row:6,col:4},to:{row:5,col:4},landingMode:"capture"},
+  {type:"move",piece:{id:"recent-2",name:"侍",side:"後手"},from:{row:2,col:3},to:{row:3,col:3},landingMode:"tsuke"}
+]};
+const recentSequenceKey=search.getPolicyActionKey(recentSequenceState,nextAction);
+assert.ok(recentSequenceKey.includes("CTX2|S弓F0C>O侍F0T"),
+  "context must encode the two most recent actual moves in chronological order");
+assert.ok(!recentSequenceKey.includes("旧兵")&&!recentSequenceKey.includes("槍"),
+  "older moves in the history window must not displace the two most recent moves");
+
 const clonedSequenceState=JSON.parse(JSON.stringify(sequenceStateA));
 assert.equal(sequenceKeyA,search.getPolicyActionKey(clonedSequenceState,nextAction),
   "JSON-cloned identical recent move sequences must produce stable policy keys");
