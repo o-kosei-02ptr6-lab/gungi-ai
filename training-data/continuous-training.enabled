@@ -1,0 +1,1 @@
+Continuous self-play training enabled: after each successful training + autonomous analysis, wait for paired validation to finish, then dispatch one 40-game batch. Remove this file to stop the chain.
