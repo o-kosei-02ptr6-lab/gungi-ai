@@ -1,0 +1,62 @@
+name: Continuous Gungi self-play queue
+
+on:
+  workflow_run:
+    workflows: ["Autonomous train-analyze-retrain (no API)"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: gungi-continuous-training-queue
+  cancel-in-progress: false
+
+jobs:
+  queue-next:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Wait for independent paired validation to finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          # Validation is started by the same training completion event as
+          # autonomous analysis. Do not start the next training batch until it
+          # has finished, so both jobs can read the completed checkpoint first.
+          for attempt in $(seq 1 330); do
+            active=$(gh api "repos/$REPOSITORY/actions/runs?per_page=50" --jq '[.workflow_runs[] | select(.name == "Paired validation of trained Gungi AI" and .status != "completed")] | length')
+            if [ "$active" = "0" ]; then
+              echo "No paired validation is still running."
+              exit 0
+            fi
+            echo "Paired validation still active ($active run(s)); waiting 60 seconds."
+            sleep 60
+          done
+          echo "Timed out while waiting for paired validation; do not overlap training."
+          exit 1
+      - name: Start the next batch only while continuous mode is enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          if [ ! -f training-data/continuous-training.enabled ]; then
+            echo "Continuous training is disabled; no next batch will be started."
+            exit 0
+          fi
+          gh api --method POST "repos/$REPOSITORY/actions/workflows/server-training-smoke.yml/dispatches" \
+            -f ref=main \
+            -f 'inputs[game_count]=40' \
+            -f 'inputs[max_plies]=108' \
+            -f 'inputs[checkpoint_every]=1' \
+            -f 'inputs[search_profile]=five-second-efficient'
+          echo "Queued the next 40-game batch from the latest saved checkpoint."
